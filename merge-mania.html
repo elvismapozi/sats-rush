@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
   <meta name="monetag" content="c24d84e7f8d9e57964f7db35669c0c62">
+  <script>(function(s){s.dataset.zone='12432511',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -1086,7 +1087,8 @@
 <!-- /AADS BANNER -->
 
 <!-- SATS FAMILY WALLET v2 — shared sats wallet across Sats Rush, Merge Mania, Block Rush, Sats Crush -->
-<!-- Daily-claim ad gate: the ADS_LIVE flag is at the top of the wallet script below (false = honest "ads launching soon" placeholder countdown). -->
+<!-- Ads LIVE (2026-12-06): Monetag Vignette Banner zone 12432511. Daily-claim gate is a
+     navigation gate (Monetag has no rewarded format for plain websites) — see ADS CONFIG. -->
 <style>
   #sf-badge{position:fixed;left:12px;bottom:12px;z-index:9999;background:#111827;color:#fbbf24;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);user-select:none}
   #sf-panel{position:fixed;left:12px;bottom:56px;z-index:9999;width:min(320px,calc(100vw - 24px));background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:16px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.45);display:none}
@@ -1145,7 +1147,7 @@
   .sf-daily-btn{display:block;width:100%;margin-top:10px;background:#f59e0b;color:#111827;border:0;border-radius:10px;padding:10px;font-weight:800;font-size:14px;cursor:pointer}
   .sf-daily-next{font-size:12.5px;color:#9ca3af;margin-top:8px;text-align:center}
   .sf-daily-next b{color:#fbbf24}
-  /* Daily-claim ad gate (rewarded ad before claim; placeholder until ads go live) */
+  /* Daily-claim ad gate (Monetag vignette navigation gate; placeholder only while ADS_LIVE is false) */
   #sf-ad-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
   #sf-ad-card{position:relative;width:min(360px,100%);background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:20px 18px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
   #sf-ad-card h3{margin:0 28px 8px 0;font-size:17px;color:#fbbf24}
@@ -1479,22 +1481,47 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 (function(){
   "use strict";
   /* ===== ADS CONFIG (daily-claim rewarded gate + interstitial breaks) =====
-     ADS_LIVE = false → PLACEHOLDER mode: ad moments show an honest
-     "Ad space — ads launching soon" panel (3s countdown), then continue.
-     To go live: set ADS_LIVE = true AND define the provider hooks:
-       window.SatsFamilyAds = {
-         showRewarded:     function(){ return Promise<boolean> }, // daily claim gate
-         showInterstitial: function(){ return Promise<any> }      // achievement breaks
-       }
-     showRewarded: resolve true = ad watched to completion → daily reward granted;
-     resolve false / reject = no reward, player sees "Ad not completed — try again".
-     showInterstitial: resolve when the ad closes (raced against a 15s timeout).
+     ADS LIVE (2026-12-06): Monetag Vignette Banner, zone 12432511. The vignette
+     script (installed after <head> on every page) shows full-screen interstitials
+     automatically a few seconds after a page loads / on navigation, with Monetag's
+     own server-side frequency capping. The website vignette has NO on-demand API,
+     and Monetag has NO rewarded format for plain websites (Rewarded Interstitial
+     is Telegram Mini App SDK only) — so the hooks below are wired to what exists:
+       window.SatsFamilyAds = { showRewarded: function(){ return Promise<boolean> } }
+     showRewarded (daily claim gate): a NAVIGATION gate. Tapping Watch saves a
+     pending-claim flag and loads the home page, where the vignette plays; on
+     arrival the claim is granted (see the pending-claim check by announceDaily).
+     The player always generates a real ad-serving page view to claim. If the
+     vignette is capped for that load, the claim still grants (amounts are tiny
+     and the player sees vignettes all session).
+     showInterstitial is intentionally NOT defined: in-game breaks (level-up,
+     game-over) skip silently and real ads show on navigation instead — the
+     vignette cannot be forced at an exact in-game moment.
+     ADS_LIVE = false would restore the honest placeholder panels (3s countdown).
      window.SatsFamilyAdsLive (boolean), if set, overrides ADS_LIVE at runtime. */
-  var ADS_LIVE = false;
+  var ADS_LIVE = true;
   if (typeof window.SatsFamilyAdsLive !== "boolean") window.SatsFamilyAdsLive = ADS_LIVE;
   function adsLive(){
     return (typeof window.SatsFamilyAdsLive === "boolean") ? window.SatsFamilyAdsLive : ADS_LIVE;
   }
+  // ---- Monetag provider (live 2026-12-06, Vignette Banner zone 12432511) ----
+  var PENDING_REWARD_KEY = "satsFamilyPendingReward_v1";
+  window.SatsFamilyAds = {
+    showRewarded: function(){
+      try {
+        localStorage.setItem(PENDING_REWARD_KEY, JSON.stringify({ day: claimDay(), at: Date.now() }));
+      } catch(e){}
+      // Load the home page: the vignette plays on load there, and the claim is
+      // granted on arrival. This promise never resolves on this page (unload).
+      var path = "";
+      try { path = location.pathname || ""; } catch(e){}
+      try {
+        if (/\/$/.test(path) || /index\.html$/.test(path)) location.reload();
+        else location.href = "index.html";
+      } catch(e){ location.href = "index.html"; }
+      return new Promise(function(){});
+    }
+  };
   var KEY = "satsFamilyWallet_v1";
   var PTS_PER_SAT = { merge: 100, block: 100, crush: 100 };  // base score points per sat (generous early; taper below slows later earning)
   var EARN_CAPS = { merge: 20, block: 20, crush: 20, rush: 30 };  // max free sats per day per game
@@ -1756,7 +1783,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     closeAdGate();
     adState = { busy: false, timer: null, token: ++adSeq };
     var txt = adEl("sf-ad-text");
-    if (txt) txt.textContent = "Watch a short ad to claim your +" + DAILY_REWARDS[cd - 1] + " sats";
+    if (txt) txt.textContent = (adsLive() && adProvider())
+      ? "Tap Watch — you'll go to the home page where the ad plays, then your +" + DAILY_REWARDS[cd - 1] + " sats are claimed"
+      : "Watch a short ad to claim your +" + DAILY_REWARDS[cd - 1] + " sats";
     var stage = adEl("sf-ad-stage"); if (stage) stage.style.display = "none";
     var watch = adEl("sf-ad-watch");
     if (watch) { watch.disabled = false; watch.textContent = "▶ Watch ad"; watch.style.display = "block"; }
@@ -1834,13 +1863,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   // ---- Interstitial ad breaks ----
   // Games call SatsFamilyShowInterstitial() at natural breaks ONLY
-  // (level-up, game-over panel, quest/mission claim, prestige). The returned
-  // promise resolves when the break ends. It NEVER blocks the game:
-  // frequency-capped (min 90s between breaks, tracked in memory), provider
-  // errors/hangs fall through after 15s, and while ADS_LIVE is false it
-  // shows the honest placeholder panel (~3s, ✕ after 1s). VIP does NOT
-  // remove interstitials (VIP = 2x earn); only a verified "noads"
-  // entitlement (future Remove Ads purchase) would skip them.
+  // (level-up, game-over panel, quest/mission claim, prestige). LIVE (2026-12-06):
+  // the Monetag vignette shows real interstitials automatically on page
+  // navigation; no on-demand trigger exists, so no showInterstitial is defined
+  // and breaks skip silently here (never block the game). The placeholder panel
+  // below only runs while ADS_LIVE is false. VIP does NOT remove interstitials
+  // (VIP = 2x earn); only a verified "noads" entitlement (future Remove Ads
+  // purchase) would skip them.
   var INT_MIN_GAP_MS = 90000;
   var INT_TIMEOUT_MS = 15000;
   var lastInterstitialAt = 0;
@@ -1903,6 +1932,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return Promise.resolve();
     }
   };
+  // Pending rewarded-claim from the Monetag navigation gate (see showRewarded):
+  // after the home page loads (vignette plays), grant the daily claim once.
+  (function grantPendingReward(){
+    var raw = null;
+    try { raw = localStorage.getItem(PENDING_REWARD_KEY); } catch(e){}
+    if (!raw) return;
+    try { localStorage.removeItem(PENDING_REWARD_KEY); } catch(e){}
+    var flag = null;
+    try { flag = JSON.parse(raw); } catch(e){}
+    if (!flag) return;
+    if (typeof claimDay !== "function" || flag.day !== claimDay()) return; // stale (another day)
+    if (!dailyClaimable()) return;
+    grantDailyClaim(); // toasts + confetti itself
+  })();
   // Announce (don't auto-pay) a claimable daily reward.
   (function announceDaily(){
     if (!dailyClaimable()) return;
