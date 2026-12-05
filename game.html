@@ -592,11 +592,10 @@
       function buyPremium(pack, btn) {
         var p = null; PREMIUM.forEach(function (x) { if (x.id === pack) p = x; });
         var fallback = p && p.buy;
-        var win = window.open("", "_blank"); /* opened in the click handler to dodge popup blockers */
+        var win = null; /* same-tab navigation (blank-tab trick leaves white pages on mobile) */
         if (btn) { btn.disabled = true; btn.textContent = "Creating invoice…"; }
         function go(url) {
-          if (win) { try { win.location = url; return; } catch (e) {} }
-          window.open(url, "_blank", "noopener");
+          window.location.href = url;
         }
         function fail() {
           if (fallback) go(fallback);
