@@ -67,6 +67,8 @@
   <p class="foot">Sats Family by Masterweb3 · <a href="privacy.html">Privacy</a> · Play responsibly — games are for fun; earnings depend on game revenue and are not guaranteed.</p>
 </div>
 
+
+
 <!-- SATS FAMILY WALLET v1 — shared sats wallet across Sats Rush, Merge Mania, Block Rush -->
 <style>
   #sf-badge{position:fixed;left:12px;bottom:12px;z-index:9999;background:#111827;color:#fbbf24;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);user-select:none}
@@ -92,7 +94,13 @@
   <a class="alt" href="merge-mania.html">▶ Play Merge Mania</a>
   <a class="alt" href="block-rush.html">▶ Play Block Rush</a>
   <a class="alt" href="index.html">🏠 All games</a>
-  <p class="note">Play free, earn sats in every game — one wallet. Withdrawals open once game revenue covers payouts; sats are never sold, only earned.</p>
+  <form name="withdrawal" method="POST" data-netlify="true" action="/index.html?withdrawal=sent" id="sf-wd-form" style="margin-top:10px">
+    <input type="hidden" name="form-name" value="withdrawal">
+    <input type="hidden" name="sats_balance" id="sf-wd-bal" value="0">
+    <input type="text" name="lightning_address" required placeholder="Lightning address (you@wallet.com)" style="width:100%;padding:9px;border-radius:10px;border:1px solid #4b5563;background:#1f2937;color:#f9fafb;margin-bottom:8px">
+    <button type="submit" style="width:100%;padding:9px;border-radius:10px;border:0;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer">Request withdrawal</button>
+  </form>
+  <p class="note">Withdrawals: minimum 1,000 sats, reviewed manually and paid from game revenue as it comes in (website only). Sats are never sold, only earned.</p>
 </div>
 <div id="sf-toast"></div>
 <script>
@@ -132,6 +140,7 @@
     document.getElementById("sf-daily").textContent = fmt(w.daily);
     document.getElementById("sf-total").textContent = fmt(total);
     document.getElementById("sf-streak").textContent = w.streak + (w.streak === 1 ? " day" : " days");
+    var wd = document.getElementById("sf-wd-bal"); if (wd) wd.value = total;
   }
 
   // Daily bonus + streak
@@ -148,31 +157,74 @@
     }
   })();
 
-  // Earn sats from score increases (Merge Mania: window.S.score · Block Rush: window.score)
-  function currentScore(){
-    if (game === "merge" && window.S && typeof window.S.score === "number") return window.S.score;
-    if (game === "block" && typeof window.score === "number") return window.score;
-    return null;
+  // Premium state (per game — "this game only"): satsFamilyPremium_v1
+  // { rush:{starter,vipUntil,vipDailyLast}, merge:{starter,vipUntil}, block:{starter,vipUntil} }
+  var PKEY = "satsFamilyPremium_v1";
+  function loadPremium(){
+    try { var p = JSON.parse(localStorage.getItem(PKEY) || "null"); if (p && typeof p === "object") return p; } catch(e){}
+    return {};
   }
-  var lastScore = null;
-  setInterval(function(){
-    var sc = currentScore();
-    if (sc === null) return;
-    if (lastScore === null) { lastScore = sc; return; }
-    if (sc > lastScore) {
-      var w = load();
-      var pts = (sc - lastScore) + w.carry;
-      var sats = Math.floor(pts / PTS_PER_SAT);
-      w.carry = pts - sats * PTS_PER_SAT;
-      if (sats > 0) {
-        w[game] += sats;
-        save(w);
-        toast("⚡ +" + sats + " sats");
-      } else { save(w); }
-      render();
+  function savePremium(p){ try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch(e){} }
+  function vipActive(g){
+    var p = loadPremium()[g];
+    return !!(p && typeof p.vipUntil === "number" && p.vipUntil > Date.now());
+  }
+  window.SatsFamilyPremium = {
+    state: function(g){
+      var p = loadPremium()[g] || {};
+      return { starter: !!p.starter, vipUntil: p.vipUntil || 0, vipActive: vipActive(g) };
+    },
+    unlock: function(g, pack){
+      var all = loadPremium(), p = all[g] || {};
+      if (pack === "starter") {
+        if (p.starter) return { ok: false, already: true };
+        p.starter = true;
+        all[g] = p; savePremium(all);
+        if (g === "merge" || g === "block") {
+          var w = load(); w[g] += 500; save(w); render();
+        }
+        return { ok: true };
+      }
+      if (pack === "vip") {
+        var base = (typeof p.vipUntil === "number" && p.vipUntil > Date.now()) ? p.vipUntil : Date.now();
+        p.vipUntil = base + 30 * 864e5;
+        all[g] = p; savePremium(all);
+        return { ok: true, vipUntil: p.vipUntil };
+      }
+      return { ok: false };
     }
-    lastScore = sc;
-  }, 700);
+  };
+  window.SatsFamilyToast = toast;
+
+  // Earn sats: games call SatsFamilyEarn(points, game) on scoring events.
+  // VIP (that game only) doubles the earn rate: 2 sats per 100 points.
+  window.SatsFamilyEarn = function(pts, g){
+    if (!pts || pts <= 0 || (g !== "merge" && g !== "block")) return;
+    var w = load();
+    var total = pts * (vipActive(g) ? 2 : 1) + w.carry;
+    var sats = Math.floor(total / PTS_PER_SAT);
+    w.carry = total - sats * PTS_PER_SAT;
+    if (sats > 0) { w[g] += sats; save(w); toast("⚡ +" + sats + " sats"); render(); }
+    else save(w);
+  };
+
+  // Return-URL unlock: ?paid=starter|vip — Merge/Block handled here;
+  // Sats Rush applies its own benefits in game.html.
+  (function paidParam(){
+    if (game !== "merge" && game !== "block") return;
+    var m = /[?&]paid=(starter|vip)\b/.exec(location.search);
+    if (!m) return;
+    var res = window.SatsFamilyPremium.unlock(game, m[1]);
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete("paid");
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } catch(e){}
+    setTimeout(function(){
+      toast(res.ok ? "✅ Premium unlocked — thanks for supporting the game!" : "Premium already active on this device");
+      render();
+    }, 600);
+  })();
 
   // Badge toggle + live refresh
   var panel = document.getElementById("sf-panel");
@@ -180,6 +232,12 @@
     panel.style.display = panel.style.display === "block" ? "none" : "block";
     render();
   });
+  var wdForm = document.getElementById("sf-wd-form");
+  if (wdForm) wdForm.addEventListener("submit", function(ev){
+    var w = load(), total = rushWallet() + w.merge + w.block + w.daily;
+    if (total < 1000) { ev.preventDefault(); toast("Minimum withdrawal is 1,000 sats — keep playing!"); }
+  });
+  if (location.search.indexOf("withdrawal=sent") >= 0) setTimeout(function(){ toast("✅ Withdrawal request sent — we review and pay manually"); }, 600);
   setInterval(render, 3000);
   render();
 })();
