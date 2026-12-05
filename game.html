@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Sats Rush</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600;700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f2f1ec;
+        --bg-2: #e9e7df;
+        --panel: #ffffff;
+        --panel-2: #f7f6f1;
+        --ink: #191712;
+        --ink-2: #57534a;
+        --line: #ddd9cd;
+        --orange: #e07f00;
+        --orange-strong: #f7931a;
+        --orange-ink: #7a4a00;
+        --coin-a: #ffb03a;
+        --coin-b: #f7931a;
+        --coin-c: #d97a06;
+        --green: #1d9e5f;
+        --green-bg: #e2f4ea;
+        --gold: #c9930a;
+        --gold-bg: #fdf3d3;
+        --danger: #c23b2e;
+        --shadow: 0 10px 30px rgba(60, 45, 10, 0.10);
+        --mine-bg: #171410;
+        --mine-ink: #f5efe4;
+        --mine-ink-2: #b8ad99;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f0f12;
+          --bg-2: #15151a;
+          --panel: #1a1a21;
+          --panel-2: #212129;
+          --ink: #f2efe8;
+          --ink-2: #a7a294;
+          --line: #2e2e38;
+          --orange: #f7931a;
+          --orange-strong: #f7931a;
+          --orange-ink: #ffb03a;
+          --green: #3ecf82;
+          --green-bg: #123526;
+          --gold: #f2c230;
+          --gold-bg: #3a2f0e;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+          --mine-bg: #171410;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Public Sans", system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button { font: inherit; cursor: pointer; min-height: 44px; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 16px 56px; }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch;
+        margin-bottom: 14px;
+      }
+      .hud-balance {
+        flex: 1 1 260px;
+        background: var(--mine-bg); color: var(--mine-ink);
+        border-radius: 16px; padding: 14px 18px;
+        display: flex; flex-direction: column; justify-content: center;
+      }
+      .hud-balance .label { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mine-ink-2); font-weight: 700; }
+      .hud-balance .amount { font-family: "IBM Plex Mono", monospace; font-size: clamp(30px, 6vw, 44px); font-weight: 700; line-height: 1.05; }
+      .hud-balance .amount .unit { color: var(--orange-strong); font-size: 0.5em; font-weight: 600; }
+      .hud-balance .sub { font-size: 13px; color: var(--mine-ink-2); }
+      .hud-stats { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 10px; flex: 1 1 300px; }
+      .stat {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 10px 14px; display: flex; flex-direction: column; justify-content: center;
+      }
+      .stat .k { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; }
+      .stat .v { font-family: "IBM Plex Mono", monospace; font-size: 20px; font-weight: 700; }
+      .stat.wallet .v { color: var(--green); }
+
+      /* ---------- Layout ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+      @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+      /* ---------- Mine zone ---------- */
+      .mine {
+        background: var(--mine-bg); color: var(--mine-ink);
+        border-radius: 20px; padding: 22px 18px 20px; text-align: center;
+        position: relative; overflow: hidden; box-shadow: var(--shadow);
+      }
+      .mine::before {
+        content: ""; position: absolute; inset: 0;
+        background-image: radial-gradient(rgba(247, 147, 26, 0.13) 1px, transparent 1.6px);
+        background-size: 22px 22px; pointer-events: none;
+      }
+      .mine > * { position: relative; }
+      .mine h1 {
+        font-family: "Bricolage Grotesque", sans-serif; font-weight: 800;
+        font-size: clamp(26px, 5vw, 34px); margin: 0 0 2px; letter-spacing: -0.01em;
+      }
+      .mine h1 .rush { color: var(--orange-strong); }
+      .mine .tag { color: var(--mine-ink-2); font-size: 14px; margin: 0 0 18px; }
+      .coin-zone { position: relative; display: flex; justify-content: center; padding: 6px 0 4px; }
+      .coin {
+        width: min(240px, 62vw); aspect-ratio: 1; border-radius: 50%;
+        border: none; padding: 0; background: none; min-height: 0;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+        transition: transform 0.06s ease;
+      }
+      .coin:active { transform: scale(0.94); }
+      .coin svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 14px 24px rgba(247, 147, 26, 0.35)); }
+      .coin:focus-visible { outline: 3px solid var(--orange-strong); outline-offset: 6px; }
+      .floater {
+        position: absolute; font-family: "IBM Plex Mono", monospace; font-weight: 700;
+        color: var(--orange-strong); font-size: 20px; pointer-events: none;
+        animation: floatUp 0.9s ease-out forwards; z-index: 5; white-space: nowrap;
+      }
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); }
+        15% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -110px) scale(1.1); }
+      }
+      .combo-row { margin-top: 14px; }
+      .combo-label { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mine-ink-2); font-weight: 700; }
+      .combo-bar { height: 10px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin: 6px auto 4px; max-width: 320px; }
+      .combo-fill { height: 100%; width: 0%; background: var(--orange-strong); border-radius: 999px; transition: width 0.15s ease; }
+      .combo-val { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--orange-strong); }
+      .boost-banner {
+        display: none; margin: 14px auto 0; max-width: 340px;
+        background: rgba(247, 147, 26, 0.16); border: 1px solid rgba(247, 147, 26, 0.55);
+        color: #ffcf87; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 14px;
+      }
+      .boost-banner.on { display: block; }
+      .golden {
+        position: absolute; z-index: 6; width: 74px; height: 74px; border-radius: 14px;
+        border: 2px solid #ffe27a; background: linear-gradient(160deg, #ffe98a, #f2b705);
+        color: #5c4300; font-weight: 800; font-size: 11px; line-height: 1.15;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        box-shadow: 0 10px 26px rgba(242, 183, 5, 0.55);
+        animation: goldenPulse 0.8s ease-in-out infinite alternate; padding: 4px;
+      }
+      .golden .g-amt { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+      @keyframes goldenPulse { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.08) rotate(2deg); } }
+      .mine-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+      .btn {
+        border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
+        color: var(--ink); padding: 10px 16px; font-weight: 700; font-size: 15px;
+      }
+      .btn.primary { background: var(--orange-strong); border-color: var(--orange-strong); color: #22160a; }
+      .btn.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn.ghost-dark { background: transparent; border-color: rgba(255,255,255,0.3); color: var(--mine-ink); }
+      .btn.ghost-dark:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn.small { min-height: 40px; padding: 7px 12px; font-size: 14px; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .sound-toggle { position: absolute; top: 12px; right: 12px; z-index: 7; min-height: 40px; min-width: 44px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.25); color: var(--mine-ink); font-size: 13px; font-weight: 700; padding: 6px 10px; }
+
+      /* ---------- Panels / tabs ---------- */
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+      .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 12px 0; }
+      .tab {
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2);
+        border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 14px; min-height: 40px;
+      }
+      .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .tab .dot { color: var(--green); }
+      .tab-body { padding: 16px; }
+      .tab-panel { display: none; }
+      .tab-panel.on { display: block; }
+      .qty-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+      .qty-row .lbl { font-size: 13px; font-weight: 700; color: var(--ink-2); letter-spacing: 0.08em; text-transform: uppercase; }
+      .qty-btn { min-height: 38px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); font-weight: 700; }
+      .qty-btn[aria-pressed="true"] { background: var(--orange-strong); border-color: var(--orange-strong); color: #22160a; }
+
+      .item {
+        display: flex; gap: 12px; align-items: center;
+        border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+        background: var(--panel-2); margin-bottom: 10px;
+      }
+      .item .icon {
+        flex: 0 0 48px; width: 48px; height: 48px; border-radius: 12px;
+        background: var(--bg-2); display: flex; align-items: center; justify-content: center; color: var(--orange);
+      }
+      .item .icon svg { width: 26px; height: 26px; }
+      .item .info { flex: 1 1 auto; min-width: 0; }
+      .item .name { font-weight: 700; font-size: 16px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+      .item .owned { font-family: "IBM Plex Mono", monospace; font-size: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--ink-2); font-weight: 600; }
+      .item .desc { font-size: 13.5px; color: var(--ink-2); margin-top: 1px; }
+      .item .rate { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; color: var(--orange-ink); }
+      .buy { flex: 0 0 auto; text-align: right; }
+      .buy .cost { font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 14px; display: block; margin-bottom: 4px; }
+      .buy button { background: var(--orange-strong); border: 1px solid var(--orange-strong); color: #22160a; border-radius: 9px; padding: 8px 16px; font-weight: 800; min-height: 42px; }
+      .buy button:disabled { background: var(--bg-2); border-color: var(--line); color: var(--ink-2); }
+      .price-tag { font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: 18px; }
+      .pill { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 2px 9px; }
+      .pill.launch { background: var(--gold-bg); color: var(--gold); border: 1px solid var(--gold); }
+      .pill.owned-pill { background: var(--green-bg); color: var(--green); border: 1px solid var(--green); }
+      .pill.tag { background: var(--panel); color: var(--ink-2); border: 1px solid var(--line); }
+      .item.featured { border: 2px solid var(--gold); background: var(--gold-bg); }
+      .item.featured .icon { background: var(--panel); }
+
+      /* Wallet */
+      .wallet-hero { background: var(--green-bg); border: 1px solid var(--green); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+      .wallet-hero .amt { font-family: "IBM Plex Mono", monospace; font-size: 34px; font-weight: 700; color: var(--green); line-height: 1.1; }
+      .wallet-hero .lbl { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--ink-2); }
+      .progress { height: 12px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+      .progress > div { height: 100%; background: var(--green); width: 0%; transition: width 0.3s ease; }
+      .fineprint { font-size: 13px; color: var(--ink-2); }
+      .earn-list { list-style: none; margin: 0 0 14px; padding: 0; }
+      .earn-list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+      .earn-list li:last-child { border-bottom: none; }
+      .earn-list .plus { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--green); white-space: nowrap; }
+
+      /* Missions + milestones */
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+      @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+      .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
+      .card h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 21px; margin: 0 0 4px; font-weight: 800; }
+      .card .sub { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; }
+      .mission { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .mission:last-child { border-bottom: none; }
+      .mission .m-info { flex: 1; min-width: 0; }
+      .mission .m-name { font-weight: 600; font-size: 15px; }
+      .mission .m-prog { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); }
+      .mission .reward { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 700; color: var(--green); white-space: nowrap; }
+      .check-list { list-style: none; margin: 0; padding: 0; }
+      .check-list li { display: flex; gap: 10px; align-items: center; padding: 7px 0; font-size: 15px; color: var(--ink-2); }
+      .check-list li .box {
+        flex: 0 0 22px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--line);
+        display: flex; align-items: center; justify-content: center; font-size: 14px; color: transparent; font-weight: 800;
+      }
+      .check-list li.done { color: var(--ink); }
+      .check-list li.done .box { background: var(--green); border-color: var(--green); color: #fff; }
+
+      /* Explainer */
+      .explainer { margin-top: 14px; }
+      .explainer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      @media (max-width: 860px) { .explainer-grid { grid-template-columns: 1fr; } }
+      .explainer .step { border-top: 3px solid var(--orange-strong); padding-top: 10px; }
+      .explainer .step h3 { margin: 0 0 4px; font-size: 16px; font-family: "Bricolage Grotesque", sans-serif; }
+      .explainer .step p { margin: 0; font-size: 14px; color: var(--ink-2); }
+      .session-note { margin-top: 16px; font-size: 13px; color: var(--ink-2); text-align: center; }
+
+      /* Modal */
+      .modal-back {
+        position: fixed; inset: 0; background: rgba(10, 8, 4, 0.62); z-index: 50;
+        display: none; align-items: center; justify-content: center; padding: 18px;
+      }
+      .modal-back.on { display: flex; }
+      .modal {
+        background: var(--panel); color: var(--ink); border-radius: 18px; max-width: 440px; width: 100%;
+        padding: 22px; box-shadow: var(--shadow); max-height: 88vh; overflow-y: auto;
+      }
+      .modal h2 { font-family: "Bricolage Grotesque", sans-serif; margin: 0 0 8px; font-size: 23px; }
+      .modal p { font-size: 15px; color: var(--ink-2); }
+      .modal .big-num { font-family: "IBM Plex Mono", monospace; font-size: 30px; font-weight: 700; color: var(--orange-ink); }
+      .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+      .ad-frame {
+        border: 2px dashed var(--line); border-radius: 14px; padding: 26px 16px; text-align: center;
+        background: var(--panel-2); margin: 14px 0;
+      }
+      .ad-frame .ad-brand { font-family: "Bricolage Grotesque", sans-serif; font-size: 22px; font-weight: 800; }
+      .ad-count { font-family: "IBM Plex Mono", monospace; font-size: 15px; font-weight: 700; margin-top: 8px; }
+
+      /* Toast */
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 80px); z-index: 60;
+        background: var(--mine-bg); color: var(--mine-ink); border: 1px solid rgba(247,147,26,0.5);
+        border-radius: 12px; padding: 12px 18px; font-weight: 600; font-size: 15px;
+        opacity: 0; transition: all 0.3s ease; max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.on { opacity: 1; transform: translate(-50%, 0); }
+      .toast .t-green { color: #3ecf82; font-family: "IBM Plex Mono", monospace; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .floater { animation: none; opacity: 0; }
+        .golden { animation: none; }
+        .coin { transition: none; }
+        .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- HUD -->
+      <div class="hud">
+        <div class="hud-balance">
+          <span class="label">Sats balance</span>
+          <span class="amount"><span id="hudSats">0</span> <span class="unit">SATS</span></span>
+          <span class="sub">Lifetime mined: <span class="mono" id="hudLifetime">0</span></span>
+        </div>
+        <div class="hud-stats">
+          <div class="stat"><span class="k">Per tap</span><span class="v" id="statTap">1</span></div>
+          <div class="stat"><span class="k">Per second</span><span class="v" id="statSec">0</span></div>
+          <div class="stat"><span class="k">Multiplier</span><span class="v" id="statMult">×1.0</span></div>
+          <div class="stat wallet"><span class="k">Wallet sats · payouts at launch</span><span class="v" id="statWallet">0</span></div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <!-- MINE ZONE -->
+        <section class="mine" id="mineZone" aria-label="Mining area">
+          <button class="sound-toggle" id="soundBtn" aria-pressed="true" title="Toggle sound">Sound on</button>
+          <h1>SATS <span class="rush">RUSH</span></h1>
+          <p class="tag">Tap the coin. Stack rigs. Catch golden blocks. Build toward real Lightning payouts.</p>
+          <div class="coin-zone" id="coinZone">
+            <button class="coin" id="coinBtn" aria-label="Mine sats — tap the coin">
+              <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+                <defs>
+                  <radialGradient id="coinFace" cx="38%" cy="32%" r="80%">
+                    <stop offset="0%" stop-color="#ffd97a" />
+                    <stop offset="55%" stop-color="#f7931a" />
+                    <stop offset="100%" stop-color="#d97a06" />
+                  </radialGradient>
+                </defs>
+                <circle cx="100" cy="100" r="96" fill="#b45f04" />
+                <circle cx="100" cy="100" r="88" fill="url(#coinFace)" />
+                <circle cx="100" cy="100" r="74" fill="none" stroke="#fff3d6" stroke-width="3" stroke-dasharray="5 7" opacity="0.75" />
+                <text x="100" y="128" text-anchor="middle" font-family="Arial, sans-serif" font-size="86" font-weight="700" fill="#fff8ea">₿</text>
+              </svg>
+            </button>
+          </div>
+          <div class="combo-row">
+            <span class="combo-label">Combo</span>
+            <div class="combo-bar"><div class="combo-fill" id="comboFill"></div></div>
+            <span class="combo-val" id="comboVal">×1.00 tap bonus</span>
+          </div>
+          <div class="boost-banner" id="boostBanner">2× BOOST ACTIVE — <span class="mono" id="boostTime">0:00</span> left</div>
+          <div class="mine-actions">
+            <button class="btn primary" id="adBtn">Watch ad — 2× boost + 25 wallet sats</button>
+            <button class="btn ghost-dark" id="prestigeBtn">Prestige</button>
+          </div>
+          <p class="fineprint" style="color: var(--mine-ink-2); margin: 12px 0 0;" id="prestigeHint">Prestige unlocks at 25,000 sats mined this run.</p>
+        </section>
+
+        <!-- SHOP PANEL -->
+        <section class="panel" aria-label="Shop and wallet">
+          <div class="tabs" role="tablist" aria-label="Sections">
+            <button class="tab" role="tab" id="tab-rigs" aria-controls="panel-rigs" aria-selected="true" data-tab="rigs">Mining rigs</button>
+            <button class="tab" role="tab" id="tab-upgrades" aria-controls="panel-upgrades" aria-selected="false" data-tab="upgrades">Upgrades</button>
+            <button class="tab" role="tab" id="tab-premium" aria-controls="panel-premium" aria-selected="false" data-tab="premium">Premium <span aria-hidden="true">$</span></button>
+            <button class="tab" role="tab" id="tab-wallet" aria-controls="panel-wallet" aria-selected="false" data-tab="wallet">Wallet <span class="dot" aria-hidden="true">●</span></button>
+          </div>
+          <div class="tab-body">
+            <!-- RIGS -->
+            <div class="tab-panel on" id="panel-rigs" role="tabpanel" aria-labelledby="tab-rigs">
+              <div class="qty-row">
+                <span class="lbl">Buy</span>
+                <button class="qty-btn" data-qty="1" aria-pressed="true">×1</button>
+                <button class="qty-btn" data-qty="10" aria-pressed="false">×10</button>
+                <button class="qty-btn" data-qty="max" aria-pressed="false">Max</button>
+              </div>
+              <div id="rigList"></div>
+            </div>
+            <!-- UPGRADES -->
+            <div class="tab-panel" id="panel-upgrades" role="tabpanel" aria-labelledby="tab-upgrades">
+              <div id="upgradeList"></div>
+            </div>
+            <!-- PREMIUM -->
+            <div class="tab-panel" id="panel-premium" role="tabpanel" aria-labelledby="tab-premium">
+              <p class="fineprint" style="margin-top:0;">Real-money upgrades switch on at launch with Google Play Billing in the Android app and card checkout on the web. Prices below are the launch prices — nothing is charged in this preview.</p>
+              <div id="premiumList"></div>
+            </div>
+            <!-- WALLET -->
+            <div class="tab-panel" id="panel-wallet" role="tabpanel" aria-labelledby="tab-wallet">
+              <div class="wallet-hero">
+                <span class="lbl">Wallet balance · withdrawable at launch</span>
+                <div class="amt"><span id="walletAmt">0</span> sats</div>
+                <div class="progress"><div id="walletProg"></div></div>
+                <span class="fineprint" id="walletProgText">0 of 10,000 sats needed to withdraw</span>
+              </div>
+              <h3 style="margin:0 0 6px; font-family:'Bricolage Grotesque',sans-serif;">How wallet sats are earned</h3>
+              <ul class="earn-list">
+                <li><span>Rewarded ad boost (watch ad, get boosted)</span><span class="plus">+25 sats</span></li>
+                <li><span>Catch a golden block</span><span class="plus">+5 sats</span></li>
+                <li><span>Complete a mission (below)</span><span class="plus">+10–50 sats</span></li>
+              </ul>
+              <button class="btn primary" id="withdrawBtn" disabled style="width:100%;">Withdraw via Lightning — 10,000 sats</button>
+              <p class="fineprint">Payouts are funded only by ad and upgrade revenue — never out of thin air. When the pool is funded and you reach 10,000 sats, withdrawal sends real bitcoin to your Lightning address. At launch scale that's cents per player per day, growing with the player base.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- MISSIONS + MILESTONES -->
+      <div class="cols">
+        <section class="card" aria-label="Missions">
+          <h2>Missions</h2>
+          <p class="sub">Finish missions to earn wallet sats on top of your mining — the balance that pays out over Lightning at launch.</p>
+          <div id="missionList"></div>
+        </section>
+        <section class="card" aria-label="Milestones">
+          <h2>Milestones</h2>
+          <p class="sub">Your mining career, ticked off as you go.</p>
+          <ul class="check-list" id="milestoneList"></ul>
+        </section>
+      </div>
+
+      <!-- HOW THE MONEY WORKS -->
+      <section class="card explainer" aria-label="How the real money works">
+        <h2>How the real money works</h2>
+        <p class="sub">No magic, no Ponzi maths — the same model real reward games run on.</p>
+        <div class="explainer-grid">
+          <div class="step">
+            <h3>1. Players generate revenue</h3>
+            <p>Rewarded ads pay per view, and premium upgrades ($0.99–$14.99, plus the $4.99/month VIP subscription) are bought by players who want to mine faster. That money is the only source of payouts.</p>
+          </div>
+          <div class="step">
+            <h3>2. Revenue funds the sats pool</h3>
+            <p>In the live game, a share of every ad view and purchase buys real bitcoin for the payout pool. Wallet sats are claims on that pool — the game never promises more than the pool holds.</p>
+          </div>
+          <div class="step">
+            <h3>3. Withdraw over Lightning</h3>
+            <p>At launch: reach 10,000 wallet sats and withdraw instantly to any Lightning wallet. Small at first — cents a day per player — and it grows as more players and advertisers join.</p>
+          </div>
+        </div>
+        <p class="session-note">Your progress saves automatically on this device — rigs keep earning for up to 8 hours while you're away. Play Billing and live ads switch on with the Android launch.</p>
+      </section>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-back" id="modalBack">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h2 id="modalTitle">Title</h2>
+        <div id="modalBody"></div>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+      /* ================= DATA ================= */
+      var RIGS = [
+        { id: "usb",    name: "USB Stick Miner",  desc: "A humble thumb-drive miner. Slow, but it's a start.", baseCost: 15,       rate: 0.2 },
+        { id: "gpu1",   name: "Second-Hand GPU",  desc: "A dusty graphics card from a closing internet café.",  baseCost: 100,      rate: 1 },
+        { id: "rack",   name: "GPU Rack",         desc: "Six cards in an open frame, fans screaming.",          baseCost: 1100,     rate: 8 },
+        { id: "asic",   name: "ASIC S19 Rig",     desc: "Purpose-built silicon. This is where it gets serious.", baseCost: 12000,   rate: 47 },
+        { id: "cont",   name: "Mining Container", desc: "A shipping container full of ASICs by the river.",     baseCost: 130000,   rate: 260 },
+        { id: "hydro",  name: "Hydro Farm",       desc: "Your own dam-powered mining plant. Industrial scale.", baseCost: 1400000,  rate: 1400 }
+      ];
+      var PREMIUM = [
+        { id: "starter",   name: "Starter Pack",      price: "$0.99",  icon: "gift",  tag: "One-time",
+          desc: "10,000 sats dropped straight into your balance, a Second-Hand GPU rig installed and running, and a 2× boost for your first 24 hours. One per player — the cheapest way to skip the slow start.",
+          note: "One-time purchase: each player can buy the Starter Pack once. The sats, rig and boost are credited the moment the payment clears." },
+        { id: "vip",       name: "VIP Membership",    price: "$4.99/mo", icon: "crown", tag: "Subscription", featured: true,
+          desc: "While subscribed: a permanent 2× mining multiplier, +50 wallet sats every day you play, no ad breaks, and the VIP badge. The wallet sats alone can cover the month.",
+          note: "Subscription: renews monthly at $4.99 until cancelled — cancel anytime in Google Play or your account settings, no questions asked. The 2× multiplier, daily wallet sats and ad-free play apply while the subscription is active." },
+        { id: "boostpack", name: "Boost Pack",        price: "$1.99",  desc: "2× mining on everything for 24 hours. The classic head start." },
+        { id: "dragon",    name: "Dragonmint X1 Rig", price: "$4.99",  desc: "A premium rig that mines 500 sats/sec and never wears out. Yours forever." },
+        { id: "noads",     name: "Remove Ads",        price: "$6.99",  desc: "No more ad breaks — keep the daily 2× boost anyway, on the house." },
+        { id: "founder",   name: "Founder Pack",      price: "$14.99", desc: "Dragonmint X1 + Remove Ads + a permanent +50% multiplier and the Founder badge." }
+      ];
+      var MISSIONS = [
+        { id: "m_taps",   name: "Warm up the finger — tap 100 times",        target: 100,  reward: 10, metric: function () { return S.taps; } },
+        { id: "m_rigs",   name: "Build a fleet — own 5 rigs",                target: 5,    reward: 15, metric: function () { return totalRigs(); } },
+        { id: "m_golden", name: "Strike gold — catch 2 golden blocks",       target: 2,    reward: 25, metric: function () { return S.goldenCaught; } },
+        { id: "m_rich",   name: "First fortune — mine 50,000 sats in total",  target: 50000, reward: 50, metric: function () { return S.totalAll; } }
+      ];
+      var MILESTONES = [
+        { name: "First rig online",        test: function () { return totalRigs() >= 1; } },
+        { name: "1,000 sats mined",        test: function () { return S.totalAll >= 1000; } },
+        { name: "Combo king — ×2.00 tap bonus reached", test: function () { return S.bestCombo >= 2; } },
+        { name: "100,000 sats mined",      test: function () { return S.totalAll >= 100000; } },
+        { name: "First golden block caught", test: function () { return S.goldenCaught >= 1; } },
+        { name: "1,000,000 sats mined",    test: function () { return S.totalAll >= 1000000; } },
+        { name: "Prestiged — Hash Shards earned", test: function () { return S.prestiges >= 1; } }
+      ];
+      var WITHDRAW_THRESHOLD = 10000;
+
+      /* ================= STATE (saved on this device) ================= */
+      var S = {
+        sats: 0, totalRun: 0, totalAll: 0, wallet: 0,
+        tapLevel: 1, rigs: {}, shards: 0, prestiges: 0,
+        cooling: false, goldenTouch: false, luckyCore: false,
+        boostUntil: 0, adReadyAt: 0, combo: 0, bestCombo: 1, lastTapAt: 0,
+        taps: 0, goldenCaught: 0, claimedMissions: {}, sound: true
+      };
+      RIGS.forEach(function (r) { S.rigs[r.id] = 0; });
+
+      /* ================= SAVE / LOAD ================= */
+      var SAVE_KEY = "satsrush_save_v1";
+      var OFFLINE_CAP_SEC = 8 * 3600; /* rigs earn up to 8h while away */
+      var offlineEarned = 0, offlineSec = 0;
+      function saveGame() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S: S, savedAt: Date.now() })); } catch (e) { /* storage unavailable */ }
+      }
+      function loadGame() {
+        var raw = null;
+        try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
+        if (!raw) return;
+        try {
+          var data = JSON.parse(raw), saved = data && data.S;
+          if (!saved) return;
+          ["sats", "totalRun", "totalAll", "wallet", "tapLevel", "shards", "prestiges", "boostUntil", "adReadyAt", "bestCombo", "taps", "goldenCaught"].forEach(function (k) {
+            if (typeof saved[k] === "number" && isFinite(saved[k])) S[k] = saved[k];
+          });
+          ["cooling", "goldenTouch", "luckyCore", "sound"].forEach(function (k) {
+            if (typeof saved[k] === "boolean") S[k] = saved[k];
+          });
+          if (saved.rigs) RIGS.forEach(function (r) {
+            if (typeof saved.rigs[r.id] === "number" && isFinite(saved.rigs[r.id])) S.rigs[r.id] = Math.max(0, Math.floor(saved.rigs[r.id]));
+          });
+          if (saved.claimedMissions && typeof saved.claimedMissions === "object") S.claimedMissions = saved.claimedMissions;
+          S.combo = 0; S.lastTapAt = 0;
+          if (typeof data.savedAt === "number") {
+            offlineSec = Math.min(OFFLINE_CAP_SEC, Math.max(0, (Date.now() - data.savedAt) / 1000));
+            offlineEarned = perSec() * offlineSec;
+            if (offlineEarned >= 1) { S.sats += offlineEarned; S.totalRun += offlineEarned; S.totalAll += offlineEarned; }
+            else offlineEarned = 0;
+          }
+        } catch (e) { /* corrupted save: start fresh */ }
+      }
+      loadGame();
+
+      /* ================= HELPERS ================= */
+      function $(id) { return document.getElementById(id); }
+      function fmt(n) {
+        if (n < 1000) {
+          if (n === Math.floor(n)) return Math.floor(n).toString();
+          return (Math.round(n * 10) / 10).toString();
+        }
+        var units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]];
+        for (var i = 0; i < units.length; i++) {
+          if (n >= units[i][0]) {
+            var v = n / units[i][0];
+            return (v >= 100 ? Math.floor(v) : Math.round(v * 10) / 10) + units[i][1];
+          }
+        }
+        return Math.floor(n).toString();
+      }
+      function fmtFull(n) { return Math.floor(n).toLocaleString("en-US"); }
+      function totalRigs() { var t = 0; for (var k in S.rigs) t += S.rigs[k]; return t; }
+      function boostActive() { return Date.now() < S.boostUntil; }
+      function globalMult() {
+        var m = 1 + S.shards * 0.10;
+        if (S.cooling) m *= 1.25;
+        if (boostActive()) m *= 2;
+        return m;
+      }
+      function rawPerSec() {
+        var t = 0;
+        RIGS.forEach(function (r) { t += r.rate * S.rigs[r.id]; });
+        return t;
+      }
+      function perSec() { return rawPerSec() * globalMult(); }
+      function comboMult() {
+        var cap = S.luckyCore ? 2.0 : 1.0; /* extra bonus above 1 */
+        return 1 + Math.min(cap, S.combo * 0.02);
+      }
+      function tapValue() { return S.tapLevel * globalMult() * comboMult(); }
+      function rigCost(rig, owned, qty) {
+        var c = 0, cur = rig.baseCost * Math.pow(1.15, owned);
+        for (var i = 0; i < qty; i++) { c += cur; cur *= 1.15; }
+        return c;
+      }
+      function maxAffordable(rig, owned) {
+        var q = 0, budget = S.sats, cur = rig.baseCost * Math.pow(1.15, owned);
+        while (budget >= cur && q < 1000) { budget -= cur; cur *= 1.15; q++; }
+        return q;
+      }
+      function tapCost() { return Math.floor(50 * Math.pow(1.8, S.tapLevel - 1)); }
+      function prestigeGain() { return Math.floor(Math.sqrt(S.totalRun / 25000)); }
+
+      /* ================= SOUND ================= */
+      var audioCtx = null;
+      function blip(freq) {
+        if (!S.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "triangle"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.09);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(); o.stop(audioCtx.currentTime + 0.1);
+        } catch (e) { /* sound is optional */ }
+      }
+
+      /* ================= TOAST & MODAL ================= */
+      var toastTimer = null;
+      function toast(html) {
+        var t = $("toast"); t.innerHTML = html; t.classList.add("on");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove("on"); }, 3400);
+      }
+      function openModal(title, bodyHtml, actions) {
+        $("modalTitle").textContent = title;
+        $("modalBody").innerHTML = bodyHtml;
+        var box = $("modalActions"); box.innerHTML = "";
+        (actions || [{ label: "Close", primary: true }]).forEach(function (a) {
+          var b = document.createElement("button");
+          b.className = "btn" + (a.primary ? " primary" : "");
+          b.textContent = a.label;
+          b.addEventListener("click", function () { if (a.onClick) a.onClick(); if (!a.keepOpen) closeModal(); });
+          box.appendChild(b);
+        });
+        $("modalBack").classList.add("on");
+      }
+      function closeModal() { $("modalBack").classList.remove("on"); }
+      $("modalBack").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+
+      /* ================= SHOP RENDERING ================= */
+      var buyQty = 1;
+      var ICONS = {
+        usb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7h4M12 14v4"/></svg>',
+        gpu1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="15" height="10" rx="2"/><circle cx="9" cy="12" r="2.6"/><path d="M18 10l3-2v8l-3-2"/></svg>',
+        rack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="5" rx="1"/><rect x="4" y="10" width="16" height="5" rx="1"/><rect x="4" y="17" width="16" height="4" rx="1"/><circle cx="7.5" cy="5.5" r="0.6" fill="currentColor"/><circle cx="7.5" cy="12.5" r="0.6" fill="currentColor"/></svg>',
+        asic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M9 9v6M6 12h6M16 10h3M16 14h3"/></svg>',
+        cont: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="1"/><path d="M6 6v12M10 6v12M14 6v12M18 6v12"/></svg>',
+        hydro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/><path d="M12 3c3 4 5 6.8 5 9.5A5 5 0 0 1 7 12.5C7 9.8 9 7 12 3z"/></svg>',
+        tap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11.5V5a1.5 1.5 0 0 1 3 0v5m0-6a1.5 1.5 0 0 1 3 0v6m0-5a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6.5 7S6 17 5 13.5L3.6 9a1.6 1.6 0 0 1 2.8-1.4L8 10"/></svg>',
+        cool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 6l14 12M19 6L5 18M12 3l-2 2.5M12 3l2 2.5M12 21l-2-2.5M12 21l2-2.5"/></svg>',
+        gold: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16l3-8 5 5 4-7 4 10z"/><path d="M4 20h16"/></svg>',
+        lucky: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="9" cy="15" r="5"/><circle cx="15" cy="15" r="5"/></svg>',
+        star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/></svg>',
+        gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="1"/><path d="M12 10v10M4 14h16M12 10a2.5 2.5 0 1 1 2.5-2.5c0 1.7-2.5 2.5-2.5 2.5zm0 0a2.5 2.5 0 1 0-2.5-2.5C9.5 9.2 12 10 12 10z"/></svg>',
+        crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 18l-1-9 5.5 4L12 5l4.5 8L22 9l-1 9z"/><path d="M4 21h16"/></svg>'
+      };
+
+      function renderRigs() {
+        var html = "";
+        RIGS.forEach(function (r) {
+          var owned = S.rigs[r.id];
+          var qty = buyQty === "max" ? Math.max(1, maxAffordable(r, owned)) : buyQty;
+          var cost = rigCost(r, owned, qty);
+          var afford = S.sats >= cost;
+          html += '<div class="item">' +
+            '<div class="icon">' + ICONS[r.id] + '</div>' +
+            '<div class="info"><div class="name">' + r.name + (owned ? ' <span class="owned">×' + owned + '</span>' : '') + '</div>' +
+            '<div class="desc">' + r.desc + '</div>' +
+            '<div class="rate">+' + fmt(r.rate * globalMult()) + ' sats/sec each</div></div>' +
+            '<div class="buy"><span class="cost">' + fmtFull(cost) + ' sats</span>' +
+            '<button data-rig="' + r.id + '" ' + (afford ? '' : 'disabled') + '>Buy ×' + qty + '</button></div></div>';
+        });
+        $("rigList").innerHTML = html;
+        Array.prototype.forEach.call($("rigList").querySelectorAll("button[data-rig]"), function (b) {
+          b.addEventListener("click", function () { buyRig(b.getAttribute("data-rig")); });
+        });
+      }
+      function buyRig(id) {
+        var rig = null;
+        RIGS.forEach(function (r) { if (r.id === id) rig = r; });
+        var owned = S.rigs[id];
+        var qty = buyQty === "max" ? maxAffordable(rig, owned) : buyQty;
+        if (qty < 1) return;
+        var cost = rigCost(rig, owned, qty);
+        if (S.sats < cost) return;
+        S.sats -= cost; S.rigs[id] += qty;
+        blip(520);
+        toast(rig.name + " ×" + qty + " online — now earning <span class='t-green'>+" + fmt(perSec()) + " sats/sec</span>");
+        renderAll();
+      }
+
+      function upgradeRow(id, icon, name, desc, cost, ownedLabel) {
+        var owned = !!ownedLabel;
+        return '<div class="item"><div class="icon">' + ICONS[icon] + '</div>' +
+          '<div class="info"><div class="name">' + name + (owned ? ' <span class="pill owned-pill">Owned</span>' : '') + '</div>' +
+          '<div class="desc">' + desc + '</div></div>' +
+          '<div class="buy">' + (owned ? '' : '<span class="cost">' + fmtFull(cost) + ' sats</span><button data-upg="' + id + '" ' + (S.sats >= cost ? '' : 'disabled') + '>Buy</button>') + '</div></div>';
+      }
+      function renderUpgrades() {
+        var html = "";
+        html += '<div class="item"><div class="icon">' + ICONS.tap + '</div>' +
+          '<div class="info"><div class="name">Tap Power <span class="owned">Level ' + S.tapLevel + '</span></div>' +
+          '<div class="desc">Every tap mines +1 more sat, before multipliers. The grind starts here.</div>' +
+          '<div class="rate">Now: ' + fmt(S.tapLevel * globalMult()) + ' sats per tap (before combo)</div></div>' +
+          '<div class="buy"><span class="cost">' + fmtFull(tapCost()) + ' sats</span>' +
+          '<button data-upg="tap" ' + (S.sats >= tapCost() ? '' : 'disabled') + '>Upgrade</button></div></div>';
+        html += upgradeRow("cooling", "cool", "Efficient Cooling", "Better airflow across the whole farm: all rigs produce +25%, forever.", 5000, S.cooling);
+        html += upgradeRow("goldenTouch", "gold", "Golden Touch", "Golden blocks pay out double rewards — and still drop +5 wallet sats.", 2500, S.goldenTouch);
+        html += upgradeRow("luckyCore", "lucky", "Lucky Core", "Raises the combo ceiling: tap bonus can climb to ×3.00 instead of ×2.00.", 25000, S.luckyCore);
+        $("upgradeList").innerHTML = html;
+        Array.prototype.forEach.call($("upgradeList").querySelectorAll("button[data-upg]"), function (b) {
+          b.addEventListener("click", function () { buyUpgrade(b.getAttribute("data-upg")); });
+        });
+      }
+      function buyUpgrade(id) {
+        if (id === "tap") {
+          var c = tapCost(); if (S.sats < c) return;
+          S.sats -= c; S.tapLevel++; blip(620); toast("Tap Power up — now <span class='t-green'>" + fmt(tapValue()) + " sats per tap</span>");
+        } else if (id === "cooling" && !S.cooling && S.sats >= 5000) {
+          S.sats -= 5000; S.cooling = true; blip(620); toast("Cooling installed — rig output <span class='t-green'>+25%</span>");
+        } else if (id === "goldenTouch" && !S.goldenTouch && S.sats >= 2500) {
+          S.sats -= 2500; S.goldenTouch = true; blip(620); toast("Golden Touch active — golden blocks pay <span class='t-green'>double</span>");
+        } else if (id === "luckyCore" && !S.luckyCore && S.sats >= 25000) {
+          S.sats -= 25000; S.luckyCore = true; blip(620); toast("Lucky Core fitted — combo ceiling <span class='t-green'>×3.00</span>");
+        }
+        renderAll();
+      }
+
+      function renderPremium() {
+        var html = "";
+        PREMIUM.forEach(function (p) {
+          html += '<div class="item' + (p.featured ? ' featured' : '') + '"><div class="icon">' + ICONS[p.icon || "star"] + '</div>' +
+            '<div class="info"><div class="name">' + p.name + ' <span class="pill launch">At launch</span>' + (p.tag ? ' <span class="pill tag">' + p.tag + '</span>' : '') + '</div>' +
+            '<div class="desc">' + p.desc + '</div></div>' +
+            '<div class="buy"><span class="price-tag">' + p.price + '</span><br/>' +
+            '<button data-premium="' + p.id + '" style="margin-top:4px;">Launch details</button></div></div>';
+        });
+        $("premiumList").innerHTML = html;
+        Array.prototype.forEach.call($("premiumList").querySelectorAll("button[data-premium]"), function (b) {
+          b.addEventListener("click", function () {
+            var p = null; PREMIUM.forEach(function (x) { if (x.id === b.getAttribute("data-premium")) p = x; });
+            openModal(p.name + " — " + p.price,
+              "<p>" + p.desc + "</p>" +
+              (p.note ? "<p>" + p.note + "</p>" : "") +
+              "<p>Premium purchases switch on at launch: <strong>Google Play Billing</strong> inside the Android app, and card checkout on the web version. The price you see now is the locked launch price.</p>" +
+              "<p>Why it matters: premium revenue is one of the two streams that fund the real-sats payout pool — buyers literally pay the miners.</p>",
+              [{ label: "Got it", primary: true }]);
+          });
+        });
+      }
+
+      function renderMissions() {
+        var html = "";
+        MISSIONS.forEach(function (m) {
+          var cur = Math.min(m.metric(), m.target), done = m.metric() >= m.target, claimed = !!S.claimedMissions[m.id];
+          html += '<div class="mission"><div class="m-info"><div class="m-name">' + m.name + '</div>' +
+            '<div class="m-prog">' + fmtFull(cur) + ' / ' + fmtFull(m.target) + '</div></div>' +
+            '<span class="reward">+' + m.reward + ' wallet sats</span>' +
+            (claimed ? '<span class="pill owned-pill">Claimed</span>'
+              : '<button class="btn small primary" data-mission="' + m.id + '" ' + (done ? '' : 'disabled') + '>Claim</button>') +
+            '</div>';
+        });
+        $("missionList").innerHTML = html;
+        Array.prototype.forEach.call($("missionList").querySelectorAll("button[data-mission]"), function (b) {
+          b.addEventListener("click", function () {
+            var m = null; MISSIONS.forEach(function (x) { if (x.id === b.getAttribute("data-mission")) m = x; });
+            if (!m || S.claimedMissions[m.id] || m.metric() < m.target) return;
+            S.claimedMissions[m.id] = true; S.wallet += m.reward; blip(760);
+            toast("Mission complete — <span class='t-green'>+" + m.reward + " wallet sats</span>");
+            renderAll();
+          });
+        });
+      }
+      function renderMilestones() {
+        var html = "";
+        MILESTONES.forEach(function (m) {
+          var done = m.test();
+          html += '<li class="' + (done ? 'done' : '') + '"><span class="box">✓</span><span>' + m.name + '</span></li>';
+        });
+        $("milestoneList").innerHTML = html;
+      }
+
+      function renderHUD() {
+        $("hudSats").textContent = fmtFull(S.sats);
+        $("hudLifetime").textContent = fmtFull(S.totalAll) + " sats";
+        $("statTap").textContent = fmt(tapValue());
+        $("statSec").textContent = fmt(perSec());
+        $("statMult").textContent = "×" + globalMult().toFixed(2).replace(/0$/, "");
+        $("statWallet").textContent = fmtFull(S.wallet) + " sats";
+        $("walletAmt").textContent = fmtFull(S.wallet);
+        var pct = Math.min(100, S.wallet / WITHDRAW_THRESHOLD * 100);
+        $("walletProg").style.width = pct + "%";
+        $("walletProgText").textContent = fmtFull(S.wallet) + " of " + fmtFull(WITHDRAW_THRESHOLD) + " sats needed to withdraw";
+        var wb = $("withdrawBtn");
+        if (S.wallet >= WITHDRAW_THRESHOLD) {
+          wb.disabled = false;
+          wb.textContent = "Withdraw " + fmtFull(S.wallet) + " sats via Lightning";
+        } else {
+          wb.disabled = true;
+          wb.textContent = "Withdraw via Lightning — " + fmtFull(WITHDRAW_THRESHOLD - S.wallet) + " sats to go";
+        }
+        /* combo */
+        var cm = comboMult();
+        if (cm > S.bestCombo) S.bestCombo = cm;
+        $("comboFill").style.width = Math.min(100, (cm - 1) / (S.luckyCore ? 2 : 1) * 100) + "%";
+        $("comboVal").textContent = "×" + cm.toFixed(2) + " tap bonus";
+        /* boost */
+        var bb = $("boostBanner");
+        if (boostActive()) {
+          bb.classList.add("on");
+          var left = Math.ceil((S.boostUntil - Date.now()) / 1000);
+          $("boostTime").textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
+        } else bb.classList.remove("on");
+        /* ad button */
+        var ab = $("adBtn"), now = Date.now();
+        if (now < S.adReadyAt) {
+          ab.disabled = true;
+          ab.textContent = "Next ad boost in " + Math.ceil((S.adReadyAt - now) / 1000) + "s";
+        } else {
+          ab.disabled = false;
+          ab.textContent = "Watch ad — 2× boost + 25 wallet sats";
+        }
+        /* prestige */
+        var gain = prestigeGain(), pb = $("prestigeBtn");
+        if (gain >= 1) {
+          pb.disabled = false;
+          $("prestigeHint").textContent = "Prestige now for +" + gain + " Hash Shards (+" + gain * 10 + "% forever). Rigs and sats reset; upgrades and wallet stay.";
+        } else {
+          pb.disabled = true;
+          $("prestigeHint").textContent = "Prestige unlocks at 25,000 sats mined this run — " + fmtFull(Math.max(0, 25000 - S.totalRun)) + " to go.";
+        }
+      }
+      function renderAll() { renderHUD(); renderRigs(); renderUpgrades(); renderMissions(); renderMilestones(); }
+
+      /* ================= TABS & QTY ================= */
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+        t.addEventListener("click", function () {
+          Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.setAttribute("aria-selected", "false"); });
+          Array.prototype.forEach.call(document.querySelectorAll(".tab-panel"), function (x) { x.classList.remove("on"); });
+          t.setAttribute("aria-selected", "true");
+          $("panel-" + t.getAttribute("data-tab")).classList.add("on");
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll(".qty-btn"), function (b) {
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(document.querySelectorAll(".qty-btn"), function (x) { x.setAttribute("aria-pressed", "false"); });
+          b.setAttribute("aria-pressed", "true");
+          var q = b.getAttribute("data-qty");
+          buyQty = q === "max" ? "max" : parseInt(q, 10);
+          renderRigs();
+        });
+      });
+
+      /* ================= MINING ================= */
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      $("coinBtn").addEventListener("click", function (e) {
+        var now = Date.now();
+        S.combo = (now - S.lastTapAt <= 1200) ? Math.min(150, S.combo + 1) : 0;
+        S.lastTapAt = now;
+        var v = tapValue();
+        S.sats += v; S.totalRun += v; S.totalAll += v; S.taps++;
+        blip(300 + Math.min(300, S.combo * 4));
+        if (!reduceMotion) {
+          var zone = $("coinZone"), rect = zone.getBoundingClientRect();
+          var f = document.createElement("span");
+          f.className = "floater"; f.textContent = "+" + fmt(v);
+          var x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+          var y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+          f.style.left = x + "px"; f.style.top = y + "px";
+          zone.appendChild(f);
+          setTimeout(function () { f.remove(); }, 950);
+        }
+        renderAll();
+      });
+
+      /* combo decay + production tick */
+      var lastTick = Date.now();
+      setInterval(function () {
+        var now = Date.now(), dt = (now - lastTick) / 1000; lastTick = now;
+        if (dt > 0 && perSec() > 0) {
+          var earned = perSec() * dt;
+          S.sats += earned; S.totalRun += earned; S.totalAll += earned;
+        }
+        if (now - S.lastTapAt > 1200 && S.combo > 0) { S.combo = Math.max(0, S.combo - dt * 22); }
+        renderHUD();
+        /* cheap refresh of affordability every tick is wasteful; refresh panels 1/sec */
+        if (!renderAll.last || now - renderAll.last > 1000) { renderAll.last = now; renderRigs(); renderUpgrades(); renderMissions(); renderMilestones(); }
+      }, 100);
+
+      /* ================= GOLDEN BLOCKS ================= */
+      var goldenEl = null, goldenTimer = null;
+      function scheduleGolden() {
+        var delay = 30000 + Math.random() * 45000;
+        setTimeout(spawnGolden, delay);
+      }
+      function spawnGolden() {
+        if (goldenEl) { scheduleGolden(); return; }
+        var reward = (tapValue() * 25 + perSec() * 30 + 50) * (S.goldenTouch ? 2 : 1);
+        var zone = $("mineZone");
+        goldenEl = document.createElement("button");
+        goldenEl.className = "golden";
+        goldenEl.setAttribute("aria-label", "Golden block! Tap to claim " + fmtFull(reward) + " sats");
+        goldenEl.innerHTML = "<span>GOLDEN<br/>BLOCK</span><span class='g-amt'>" + fmt(reward) + " sats</span>";
+        goldenEl.style.left = (8 + Math.random() * 62) + "%";
+        goldenEl.style.top = (12 + Math.random() * 55) + "%";
+        goldenEl.addEventListener("click", function () {
+          S.sats += reward; S.totalRun += reward; S.totalAll += reward;
+          S.wallet += 5; S.goldenCaught++;
+          blip(880);
+          toast("Golden block! <span class='t-green'>+" + fmtFull(reward) + " sats</span> and <span class='t-green'>+5 wallet sats</span>");
+          clearGolden(); renderAll();
+        });
+        zone.appendChild(goldenEl);
+        goldenTimer = setTimeout(function () { clearGolden(); }, 15000);
+        scheduleGolden();
+      }
+      function clearGolden() {
+        if (goldenEl) { goldenEl.remove(); goldenEl = null; }
+        if (goldenTimer) { clearTimeout(goldenTimer); goldenTimer = null; }
+      }
+      scheduleGolden();
+
+      /* ================= AWAY EARNINGS ================= */
+      var hiddenAt = 0;
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) { hiddenAt = Date.now(); return; }
+        if (!hiddenAt) return;
+        var awaySec = (Date.now() - hiddenAt) / 1000; hiddenAt = 0;
+        var earned = perSec() * awaySec;
+        if (awaySec >= 20 && earned >= 1) {
+          openModal("While you were away",
+            "<p>Your rigs kept mining for " + Math.round(awaySec) + " seconds.</p>" +
+            "<p class='big-num'>+" + fmtFull(earned) + " sats</p>" +
+            "<p>In the Android app, rigs keep earning for up to 8 hours while the app is closed.</p>",
+            [{ label: "Collect", primary: true }]);
+        }
+      });
+
+      /* ================= REWARDED AD (preview) ================= */
+      $("adBtn").addEventListener("click", function () {
+        if (Date.now() < S.adReadyAt) return;
+        var secs = 5;
+        openModal("Rewarded ad",
+          "<p>Watch the full ad to earn your reward. In the Android app this is a real advertiser's ad — its revenue funds the sats pool.</p>" +
+          "<div class='ad-frame'><div class='ad-brand'>YOUR BRAND HERE</div>" +
+          "<p class='fineprint'>Rewarded video ad · preview stand-in</p>" +
+          "<div class='ad-count' id='adCount'>Reward in " + secs + "…</div></div>" +
+          "<p><strong>Reward:</strong> 2× mining boost for 2 minutes + <strong>25 wallet sats</strong>.</p>",
+          [{ label: "Keep watching…", primary: true }]);
+        var countEl = null, iv = setInterval(function () {
+          secs--;
+          countEl = $("adCount");
+          if (!countEl) { clearInterval(iv); return; }
+          if (secs > 0) { countEl.textContent = "Reward in " + secs + "…"; return; }
+          clearInterval(iv);
+          countEl.textContent = "Ad complete — reward ready";
+          var actions = $("modalActions");
+          actions.innerHTML = "";
+          var claim = document.createElement("button");
+          claim.className = "btn primary"; claim.textContent = "Claim 2× boost + 25 wallet sats";
+          claim.addEventListener("click", function () {
+            S.boostUntil = Date.now() + 120000;
+            S.wallet += 25;
+            S.adReadyAt = Date.now() + 60000;
+            blip(760);
+            toast("Boost active — <span class='t-green'>2× mining</span> and <span class='t-green'>+25 wallet sats</span>");
+            closeModal(); renderAll();
+          });
+          actions.appendChild(claim);
+        }, 1000);
+      });
+
+      /* ================= PRESTIGE ================= */
+      $("prestigeBtn").addEventListener("click", function () {
+        var gain = prestigeGain();
+        if (gain < 1) return;
+        openModal("Prestige your mine?",
+          "<p>Prestiging resets your sats, rigs and tap level — but you keep your upgrades, missions and wallet.</p>" +
+          "<p>You earn <span class='big-num'>+" + gain + " Hash Shards</span></p>" +
+          "<p>Each shard is a permanent <strong>+10%</strong> on everything you mine, forever. You currently hold " + S.shards + " shards.</p>",
+          [
+            { label: "Cancel" },
+            { label: "Prestige now", primary: true, onClick: function () {
+                S.shards += gain; S.prestiges++;
+                S.sats = 0; S.totalRun = 0; S.tapLevel = 1;
+                RIGS.forEach(function (r) { S.rigs[r.id] = 0; });
+                S.combo = 0;
+                blip(880);
+                toast("Prestiged! Permanent multiplier now <span class='t-green'>×" + globalMult().toFixed(2) + "</span>");
+                renderAll();
+              } }
+          ]);
+      });
+
+      /* ================= WITHDRAW ================= */
+      $("withdrawBtn").addEventListener("click", function () {
+        if (S.wallet < WITHDRAW_THRESHOLD) return;
+        openModal("Withdraw " + fmtFull(S.wallet) + " sats",
+          "<p>You've reached the payout threshold. At launch, this step asks for your Lightning address and sends the sats instantly — paid from the revenue-funded pool.</p>" +
+          "<p>In this web preview, payouts aren't live yet: they switch on with the Android launch, once ad and premium revenue is flowing into the pool. Your wallet balance design, threshold and Lightning flow are exactly what ships.</p>",
+          [{ label: "Understood", primary: true }]);
+      });
+
+      /* ================= SOUND TOGGLE ================= */
+      $("soundBtn").addEventListener("click", function () {
+        S.sound = !S.sound;
+        this.textContent = S.sound ? "Sound on" : "Sound off";
+        this.setAttribute("aria-pressed", S.sound ? "true" : "false");
+        if (S.sound) blip(500);
+      });
+
+      renderPremium();
+      renderAll();
+
+      /* offline earnings collected on load */
+      if (offlineEarned >= 1 && offlineSec >= 20) {
+        openModal("While you were away",
+          "<p>Your rigs kept mining while you were gone.</p>" +
+          "<p class='big-num'>+" + fmtFull(offlineEarned) + " sats</p>" +
+          "<p>Rigs earn for up to 8 hours while you're away. Your progress saves automatically on this device.</p>",
+          [{ label: "Collect", primary: true }]);
+      }
+
+      /* autosave: every 5s, on hide, and on close */
+      setInterval(saveGame, 5000);
+      document.addEventListener("visibilitychange", function () { if (document.hidden) saveGame(); });
+      window.addEventListener("pagehide", saveGame);
+      window.addEventListener("beforeunload", saveGame);
+      saveGame();
+    </script>
+  </body>
+</html>
