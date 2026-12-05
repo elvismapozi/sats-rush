@@ -731,6 +731,7 @@
       function addXP(n) {
         S.xp += n;
         var need = xpNeed(S.level);
+        var leveled = false;
         while (S.xp >= need) {
           S.xp -= need; S.level++;
           S.energyMax += 1; S.energy = Math.min(S.energyMax, S.energy + 3);
@@ -738,8 +739,11 @@
           snd("fanfare"); burst(frameEl);
           var Fl = fx(); if (Fl) { var rl = frameEl.getBoundingClientRect(); Fl.confetti(rl.left + rl.width / 2, rl.top + rl.height / 2, 32); }
           toast("Level " + S.level + "! +1 max energy, +3 energy, +1 gem");
+          leveled = true;
           need = xpNeed(S.level);
         }
+        // Ad break after the level-up celebration (once, even on multi-level gains).
+        if (leveled && window.SatsFamilyShowInterstitial) SatsFamilyShowInterstitial();
       }
       function bumpCombo() {
         S.combo++; S.comboTimer = 2.5;
@@ -823,6 +827,8 @@
           $("rescueBtn").disabled = S.gems < 5;
           $("overOverlay").classList.add("show");
           renderHUD();
+          // Ad break once the game-over panel + score count-up have had their moment.
+          setTimeout(function(){ if (S.over && window.SatsFamilyShowInterstitial) SatsFamilyShowInterstitial(); }, 1100);
         }
       }
       function resetRun() {
@@ -1068,6 +1074,7 @@
 <!-- /SATS FAMILY SOCIAL FOOTER -->
 
 <!-- SATS FAMILY WALLET v2 — shared sats wallet across Sats Rush, Merge Mania, Block Rush, Sats Crush -->
+<!-- Daily-claim ad gate: the ADS_LIVE flag is at the top of the wallet script below (false = honest "ads launching soon" placeholder countdown). -->
 <style>
   #sf-badge{position:fixed;left:12px;bottom:12px;z-index:9999;background:#111827;color:#fbbf24;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);user-select:none}
   #sf-panel{position:fixed;left:12px;bottom:56px;z-index:9999;width:min(320px,calc(100vw - 24px));background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:16px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.45);display:none}
@@ -1126,6 +1133,22 @@
   .sf-daily-btn{display:block;width:100%;margin-top:10px;background:#f59e0b;color:#111827;border:0;border-radius:10px;padding:10px;font-weight:800;font-size:14px;cursor:pointer}
   .sf-daily-next{font-size:12.5px;color:#9ca3af;margin-top:8px;text-align:center}
   .sf-daily-next b{color:#fbbf24}
+  /* Daily-claim ad gate (rewarded ad before claim; placeholder until ads go live) */
+  #sf-ad-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+  #sf-ad-card{position:relative;width:min(360px,100%);background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:20px 18px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
+  #sf-ad-card h3{margin:0 28px 8px 0;font-size:17px;color:#fbbf24}
+  #sf-ad-close{position:absolute;top:10px;right:10px;background:#1f2937;color:#f9fafb;border:1px solid #4b5563;border-radius:999px;width:30px;height:30px;font-size:14px;cursor:pointer;line-height:1}
+  #sf-ad-text{margin:4px 0 2px;font-size:15px}
+  #sf-ad-stage{margin:14px 0 4px;background:#1f2937;border:1px dashed #4b5563;border-radius:12px;padding:22px 12px}
+  .sf-ad-ph-icon{font-size:40px;line-height:1}
+  .sf-ad-ph-title{font-weight:800;color:#fbbf24;margin-top:8px}
+  .sf-ad-ph-sub{font-size:12.5px;color:#9ca3af;margin-top:4px}
+  #sf-ad-card .sf-pay-err{text-align:left}
+  /* Interstitial ad break (placeholder until ads go live) */
+  #sf-int-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:16px}
+  #sf-int-card{position:relative;width:min(360px,100%);background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:26px 18px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);text-align:center}
+  #sf-int-close{position:absolute;top:10px;right:10px;background:#1f2937;color:#f9fafb;border:1px solid #4b5563;border-radius:999px;width:30px;height:30px;font-size:14px;cursor:pointer;line-height:1}
+  #sf-int-close:disabled{opacity:.35;cursor:default}
   @media (prefers-reduced-motion: reduce){
     .sf-fx-float,.sf-fx-ring,.sf-shake,.sf-shake-strong,.sf-pulse,.sf-daily-cell.today,#sf-badge.sf-claimable::after{animation:none}
   }
@@ -1167,6 +1190,29 @@
     <button id="sf-pay-close" type="button" aria-label="Close">✕</button>
     <h3 id="sf-pay-title">Pay with crypto</h3>
     <div id="sf-pay-body"></div>
+  </div>
+</div>
+<div id="sf-ad-overlay">
+  <div id="sf-ad-card">
+    <button id="sf-ad-close" type="button" aria-label="Close">✕</button>
+    <h3>🎁 Daily reward</h3>
+    <p id="sf-ad-text">Watch a short ad to claim your sats</p>
+    <div id="sf-ad-stage" style="display:none">
+      <div class="sf-ad-ph-icon">📺</div>
+      <div class="sf-ad-ph-title">Ad space — ads launching soon</div>
+      <div class="sf-ad-ph-sub">Real ads aren't live yet — your reward unlocks in <b id="sf-ad-count">3</b>…</div>
+    </div>
+    <div id="sf-ad-error" class="sf-pay-err" style="display:none"></div>
+    <button type="button" id="sf-ad-watch" class="sf-pay-main">▶ Watch ad</button>
+    <p class="sf-pay-note">Ads keep the games free and fund the sats players earn.</p>
+  </div>
+</div>
+<div id="sf-int-overlay">
+  <div id="sf-int-card">
+    <button id="sf-int-close" type="button" aria-label="Close ad" disabled>✕</button>
+    <div class="sf-ad-ph-icon">📺</div>
+    <div class="sf-ad-ph-title">Ad space — ads launching soon</div>
+    <div class="sf-ad-ph-sub">Real ads aren't live yet. Back to your game in <b id="sf-int-count">3</b>…</div>
   </div>
 </div>
 <script>
@@ -1420,6 +1466,23 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 (function(){
   "use strict";
+  /* ===== ADS CONFIG (daily-claim rewarded gate + interstitial breaks) =====
+     ADS_LIVE = false → PLACEHOLDER mode: ad moments show an honest
+     "Ad space — ads launching soon" panel (3s countdown), then continue.
+     To go live: set ADS_LIVE = true AND define the provider hooks:
+       window.SatsFamilyAds = {
+         showRewarded:     function(){ return Promise<boolean> }, // daily claim gate
+         showInterstitial: function(){ return Promise<any> }      // achievement breaks
+       }
+     showRewarded: resolve true = ad watched to completion → daily reward granted;
+     resolve false / reject = no reward, player sees "Ad not completed — try again".
+     showInterstitial: resolve when the ad closes (raced against a 15s timeout).
+     window.SatsFamilyAdsLive (boolean), if set, overrides ADS_LIVE at runtime. */
+  var ADS_LIVE = false;
+  if (typeof window.SatsFamilyAdsLive !== "boolean") window.SatsFamilyAdsLive = ADS_LIVE;
+  function adsLive(){
+    return (typeof window.SatsFamilyAdsLive === "boolean") ? window.SatsFamilyAdsLive : ADS_LIVE;
+  }
   var KEY = "satsFamilyWallet_v1";
   var PTS_PER_SAT = { merge: 100, block: 100, crush: 100 };  // base score points per sat (generous early; taper below slows later earning)
   var EARN_CAPS = { merge: 20, block: 20, crush: 20, rush: 30 };  // max free sats per day per game
@@ -1625,7 +1688,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (badge) badge.classList.toggle("sf-claimable", !claimedToday);
     if (!claimedToday) {
       btn.style.display = "block";
-      btn.textContent = "🎁 Claim Day " + cd + " — +" + DAILY_REWARDS[cd - 1] + " sats";
+      btn.textContent = "▶ Watch ad & claim +" + DAILY_REWARDS[cd - 1] + " sats";
       nextEl.innerHTML = "Come back tomorrow for <b>+" + tomorrowReward().amount + " sats</b> (Day " + tomorrowReward().day + ")";
     } else {
       btn.style.display = "none";
@@ -1633,31 +1696,200 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       nextEl.innerHTML = "Tomorrow: <b>+" + tr.amount + " sats</b> (Day " + tr.day + ") — next reward in <b>" + fmtCountdown(msToNextDay()) + "</b>";
     }
   }
+  function grantDailyClaim(){
+    var res = claimDaily();
+    if (!res) return null;
+    try { if (window.SatsFamilySound) SatsFamilySound.play(res.milestone ? "fanfare" : "daily"); } catch(e){}
+    try {
+      if (window.SatsFamilyFX) {
+        var badge = document.getElementById("sf-badge");
+        if (badge) {
+          var r = badge.getBoundingClientRect();
+          SatsFamilyFX.confetti(r.left + r.width / 2, r.top + r.height / 2, res.milestone ? 40 : 26);
+          SatsFamilyFX.pulse(badge);
+        }
+      }
+    } catch(e){}
+    toast(res.milestone
+      ? "🔥 " + res.milestone + "-day streak! Day " + res.day + " reward: +" + res.amount + " sats"
+      : "🎁 Day " + res.day + " reward: +" + res.amount + " sats — come back tomorrow!");
+    return res;
+  }
+
+  // ---- Daily-claim ad gate ----
+  // Tapping Claim opens this modal first; the reward is granted only after
+  // the rewarded ad completes (or, while ADS_LIVE is false, after the honest
+  // placeholder countdown). Cancelling (✕ / backdrop) never grants, and a
+  // provider promise resolving after cancel is ignored via the token check.
+  var adState = null; // { busy, timer, token }
+  var adSeq = 0;
+  function adEl(id){ return document.getElementById(id); }
+  function adProvider(){
+    return (window.SatsFamilyAds && typeof window.SatsFamilyAds.showRewarded === "function")
+      ? window.SatsFamilyAds : null;
+  }
+  function adError(msg){
+    var el = adEl("sf-ad-error");
+    if (el) { el.textContent = msg || ""; el.style.display = msg ? "block" : "none"; }
+  }
+  function closeAdGate(){
+    if (adState && adState.timer) { clearInterval(adState.timer); adState.timer = null; }
+    adState = null;
+    var ov = adEl("sf-ad-overlay");
+    if (ov) ov.style.display = "none";
+  }
+  function openAdGate(){
+    var cd = claimDay();
+    if (!cd) return; // already claimed today
+    closeAdGate();
+    adState = { busy: false, timer: null, token: ++adSeq };
+    var txt = adEl("sf-ad-text");
+    if (txt) txt.textContent = "Watch a short ad to claim your +" + DAILY_REWARDS[cd - 1] + " sats";
+    var stage = adEl("sf-ad-stage"); if (stage) stage.style.display = "none";
+    var watch = adEl("sf-ad-watch");
+    if (watch) { watch.disabled = false; watch.textContent = "▶ Watch ad"; watch.style.display = "block"; }
+    adError("");
+    var ov = adEl("sf-ad-overlay");
+    if (ov) ov.style.display = "flex";
+  }
+  function adGrant(token){
+    if (!adState || adState.token !== token) return; // cancelled meanwhile
+    closeAdGate();
+    grantDailyClaim();
+  }
+  function adFail(token, msg){
+    if (!adState || adState.token !== token) return;
+    adState.busy = false;
+    var watch = adEl("sf-ad-watch");
+    if (watch) { watch.disabled = false; watch.textContent = "▶ Watch ad"; watch.style.display = "block"; }
+    adError(msg || "Ad not completed — try again");
+  }
+  function runPlaceholderAd(token){
+    var stage = adEl("sf-ad-stage");
+    var countEl = adEl("sf-ad-count");
+    var watch = adEl("sf-ad-watch");
+    if (watch) watch.style.display = "none";
+    if (stage) stage.style.display = "block";
+    var left = 3;
+    if (countEl) countEl.textContent = left;
+    adState.timer = setInterval(function(){
+      if (!adState || adState.token !== token) return;
+      left--;
+      if (left <= 0) {
+        clearInterval(adState.timer); adState.timer = null;
+        adGrant(token);
+      } else if (countEl) {
+        countEl.textContent = left;
+      }
+    }, 1000);
+  }
+  function runAd(){
+    if (!adState || adState.busy) return; // double-tap guard
+    adState.busy = true;
+    var token = adState.token;
+    adError("");
+    var watch = adEl("sf-ad-watch");
+    if (watch) { watch.disabled = true; watch.textContent = "Loading ad…"; }
+    var prov = adProvider();
+    if (adsLive() && prov) {
+      var p;
+      try { p = prov.showRewarded(); } catch(e){ adFail(token); return; }
+      Promise.resolve(p).then(function(ok){
+        if (ok === true) adGrant(token); else adFail(token);
+      }).catch(function(){ adFail(token); });
+    } else if (!adsLive()) {
+      runPlaceholderAd(token);
+    } else {
+      // ADS_LIVE but no provider wired — never grant without an ad.
+      adFail(token, "Ads are unavailable right now — try again soon");
+    }
+  }
   (function wireDailyClaim(){
     var btn = document.getElementById("sf-daily-claim");
-    if (!btn) return;
-    btn.addEventListener("click", function(){
-      var res = claimDaily();
-      if (!res) return;
-      try { if (window.SatsFamilySound) SatsFamilySound.play(res.milestone ? "fanfare" : "daily"); } catch(e){}
-      try {
-        if (window.SatsFamilyFX) {
-          var badge = document.getElementById("sf-badge");
-          if (badge) {
-            var r = badge.getBoundingClientRect();
-            SatsFamilyFX.confetti(r.left + r.width / 2, r.top + r.height / 2, res.milestone ? 40 : 26);
-            SatsFamilyFX.pulse(badge);
-          }
-        }
-      } catch(e){}
-      toast(res.milestone
-        ? "🔥 " + res.milestone + "-day streak! Day " + res.day + " reward: +" + res.amount + " sats"
-        : "🎁 Day " + res.day + " reward: +" + res.amount + " sats — come back tomorrow!");
-    });
+    if (btn) btn.addEventListener("click", openAdGate);
+    var watch = adEl("sf-ad-watch");
+    if (watch) watch.addEventListener("click", runAd);
+    var x = adEl("sf-ad-close");
+    if (x) x.addEventListener("click", closeAdGate);
+    var ov = adEl("sf-ad-overlay");
+    if (ov) ov.addEventListener("click", function(ev){ if (ev.target === ov) closeAdGate(); });
   })();
   window.SatsFamilyDaily = {
     claim: claimDaily, state: dailyState, claimable: dailyClaimable,
-    claimDay: claimDay, REWARDS: DAILY_REWARDS
+    claimDay: claimDay, REWARDS: DAILY_REWARDS,
+    openAdGate: openAdGate, closeAdGate: closeAdGate
+  };
+
+  // ---- Interstitial ad breaks ----
+  // Games call SatsFamilyShowInterstitial() at natural breaks ONLY
+  // (level-up, game-over panel, quest/mission claim, prestige). The returned
+  // promise resolves when the break ends. It NEVER blocks the game:
+  // frequency-capped (min 90s between breaks, tracked in memory), provider
+  // errors/hangs fall through after 15s, and while ADS_LIVE is false it
+  // shows the honest placeholder panel (~3s, ✕ after 1s). VIP does NOT
+  // remove interstitials (VIP = 2x earn); only a verified "noads"
+  // entitlement (future Remove Ads purchase) would skip them.
+  var INT_MIN_GAP_MS = 90000;
+  var INT_TIMEOUT_MS = 15000;
+  var lastInterstitialAt = 0;
+  var intShowing = false;
+  function intProvider(){
+    return (window.SatsFamilyAds && typeof window.SatsFamilyAds.showInterstitial === "function")
+      ? window.SatsFamilyAds : null;
+  }
+  function noAdsOwned(){
+    try { return !!premState(game).noads; } catch(e){ return false; }
+  }
+  function showPlaceholderInterstitial(){
+    return new Promise(function(resolve){
+      var ov = adEl("sf-int-overlay");
+      var closeBtn = adEl("sf-int-close");
+      var countEl = adEl("sf-int-count");
+      if (!ov) { resolve(); return; }
+      var left = 3, done = false;
+      if (countEl) countEl.textContent = left;
+      if (closeBtn) closeBtn.disabled = true;
+      ov.style.display = "flex";
+      var iv = setInterval(function(){
+        left--;
+        if (left <= 0) finish();
+        else if (countEl) countEl.textContent = left;
+      }, 1000);
+      var enableTimer = setTimeout(function(){ if (closeBtn) closeBtn.disabled = false; }, 1000);
+      function finish(){
+        if (done) return; done = true;
+        clearInterval(iv); clearTimeout(enableTimer);
+        ov.style.display = "none";
+        if (closeBtn) closeBtn.removeEventListener("click", finish);
+        resolve();
+      }
+      if (closeBtn) closeBtn.addEventListener("click", finish);
+    });
+  }
+  window.SatsFamilyShowInterstitial = function(){
+    try {
+      if (intShowing) return Promise.resolve();   // one break at a time
+      if (adState) return Promise.resolve();      // daily-claim gate is open
+      if (noAdsOwned()) return Promise.resolve(); // Remove Ads entitlement
+      var now = Date.now();
+      if (now - lastInterstitialAt < INT_MIN_GAP_MS) return Promise.resolve(); // capped — skip silently
+      var prov = intProvider();
+      if (adsLive() && !prov) return Promise.resolve(); // live but unwired — never block
+      intShowing = true;
+      lastInterstitialAt = now;
+      var p;
+      if (adsLive() && prov) {
+        try { p = Promise.resolve(prov.showInterstitial()); }
+        catch(e){ p = Promise.resolve(); }
+        p = Promise.race([p, new Promise(function(res){ setTimeout(res, INT_TIMEOUT_MS); })]);
+      } else {
+        p = showPlaceholderInterstitial();
+      }
+      return p.catch(function(){}).then(function(){ intShowing = false; });
+    } catch(e){
+      intShowing = false;
+      return Promise.resolve();
+    }
   };
   // Announce (don't auto-pay) a claimable daily reward.
   (function announceDaily(){
@@ -1687,7 +1919,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       starterApplied: (p.starterApplied === undefined ? !!p.starter : !!p.starterApplied),
       vipUntil: (typeof p.vipUntil === "number" ? p.vipUntil : 0),
       vipAppliedUntil: (typeof p.vipAppliedUntil === "number" ? p.vipAppliedUntil : 0),
-      vipDailyLast: p.vipDailyLast || ""
+      vipDailyLast: p.vipDailyLast || "",
+      // Future "Remove Ads" entitlement (not purchasable yet): when a verified
+      // purchase sets this, interstitial breaks are skipped for that game.
+      noads: !!p.noads
     };
   }
   function setPrem(g, patch){
