@@ -374,7 +374,7 @@
           </div>
           <div class="shop-item">
             <div class="sname">👑 VIP · $4.99 / 30 days</div>
-            <div class="sdesc">2× sats earn rate in Merge Mania for 30 days — 2 sats per 100 points. Merge Mania only.</div>
+            <div class="sdesc">2× sats earn rate in Merge Mania for 30 days — up to 2 sats per 100 points. Merge Mania only.</div>
             <button class="buy" id="mmBuyVip">Buy — pay with crypto</button>
             <button class="buy gems" id="mmCheckVip">Check payment</button>
             <div class="sdesc" id="mmVipState"></div>
@@ -1141,6 +1141,7 @@
   <div class="row"><span>Daily bonuses</span><b id="sf-daily">0</b></div>
   <div class="row total"><span>Total sats</span><span id="sf-total">0</span></div>
   <div class="row"><span>Day streak</span><b id="sf-streak">0</b></div>
+  <div class="row" id="sf-cap-row" style="display:none"><span>⏳ Daily earn limit reached</span><b>come back tomorrow</b></div>
   <div class="sf-daily">
     <div class="sf-daily-title">🎁 Daily rewards — come back every day!</div>
     <div class="sf-daily-grid" id="sf-daily-grid"></div>
@@ -1420,7 +1421,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 (function(){
   "use strict";
   var KEY = "satsFamilyWallet_v1";
-  var PTS_PER_SAT = 100;      // 1 sat per 100 score points
+  var PTS_PER_SAT = { merge: 100, block: 100, crush: 100 };  // base score points per sat (generous early; taper below slows later earning)
+  var EARN_CAPS = { merge: 20, block: 20, crush: 20, rush: 30 };  // max free sats per day per game
+  var VIP_CAP_MULT = 1.5;  // VIP daily cap = base cap x 1.5 (VIP also earns 2x rate)
+  var CAP_KEY = "satsFamilyEarnCap_v1";
+  // Earn taper (owner design 2026-12-05): full rate while the wallet is small,
+  // easing off as the balance approaches the 1,000-sat withdrawal threshold.
+  function taperMult(totalBal){
+    if (totalBal < 200) return 1;
+    if (totalBal < 500) return 0.6;
+    if (totalBal < 800) return 0.35;
+    return 0.2;
+  }
+  function totalBalance(w){ return rushWallet() + (w.merge || 0) + (w.block || 0) + (w.crush || 0) + (w.daily || 0); }
   var DAILY_BONUS = 10;       // sats for first play each day
   var path = location.pathname;
   var game = path.indexOf("merge") >= 0 ? "merge" : path.indexOf("block") >= 0 ? "block" : path.indexOf("crush") >= 0 ? "crush" : path.indexOf("game") >= 0 ? "rush" : "hub";
@@ -1448,6 +1461,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return { merge:0, block:0, crush:0, daily:0, carry:0, lastDay:"", streak:0 };
   }
   function save(w){ try { localStorage.setItem(KEY, JSON.stringify(w)); } catch(e){} }
+  // Daily earn caps (rebalance 2026-12-05): free sats per game per UTC day.
+  // Paid paths (Starter bonuses, VIP daily sats, daily calendar) are NOT capped.
+  function loadCaps(){
+    var today = new Date().toISOString().slice(0, 10);
+    try { var c = JSON.parse(localStorage.getItem(CAP_KEY) || "null"); if (c && c.date === today) return c; } catch(e){}
+    return { date: today, merge: 0, block: 0, crush: 0, rush: 0 };
+  }
+  function saveCaps(c){ try { localStorage.setItem(CAP_KEY, JSON.stringify(c)); } catch(e){} }
+  function capFor(g){ var base = EARN_CAPS[g] || 0; return vipActive(g) ? Math.floor(base * VIP_CAP_MULT) : base; }
+  function capRemaining(g){ var c = loadCaps(); return Math.max(0, capFor(g) - (c[g] || 0)); }
+  // Reserve up to `amount` sats from today's cap for game g; returns how many may be credited.
+  window.SatsFamilyCapTake = function(g, amount){
+    if (!EARN_CAPS[g] || !amount || amount <= 0) return 0;
+    var c = loadCaps();
+    var allowed = Math.min(amount, Math.max(0, capFor(g) - (c[g] || 0)));
+    if (allowed > 0) { c[g] = (c[g] || 0) + allowed; saveCaps(c); }
+    return allowed;
+  };
+  window.SatsFamilyCapRemaining = capRemaining;
   function rushWallet(){
     try {
       var s = JSON.parse(localStorage.getItem("satsrush_save_v1") || "null");
@@ -1482,6 +1514,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("sf-daily").textContent = fmt(w.daily);
     document.getElementById("sf-total").textContent = fmt(total);
     document.getElementById("sf-streak").textContent = w.streak + (w.streak === 1 ? " day" : " days");
+    var capRow = document.getElementById("sf-cap-row");
+    if (capRow) {
+      var capped = (game === "hub")
+        ? (capRemaining("merge") === 0 || capRemaining("block") === 0 || capRemaining("crush") === 0 || capRemaining("rush") === 0)
+        : capRemaining(game) === 0;
+      capRow.style.display = capped ? "flex" : "none";
+    }
     var wd = document.getElementById("sf-wd-bal"); if (wd) wd.value = total;
   }
 
@@ -1948,15 +1987,21 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   })();
 
   // Earn sats: games call SatsFamilyEarn(points, game) on scoring events.
-  // VIP (that game only) doubles the earn rate: 2 sats per 100 points.
+  // Order: base points -> VIP 2x (that game only) -> balance taper -> daily cap.
+  // Points past the cap do not bank into tomorrow.
   window.SatsFamilyEarn = function(pts, g){
     if (!pts || pts <= 0 || (g !== "merge" && g !== "block" && g !== "crush")) return;
     var w = load();
-    var total = pts * (vipActive(g) ? 2 : 1) + w.carry;
-    var sats = Math.floor(total / PTS_PER_SAT);
-    w.carry = total - sats * PTS_PER_SAT;
-    if (sats > 0) { w[g] = (w[g] || 0) + sats; save(w); toast("⚡ +" + sats + " sats"); render(); }
-    else save(w);
+    var eff = pts * (vipActive(g) ? 2 : 1) * taperMult(totalBalance(w));
+    var total = eff + w.carry;
+    var sats = Math.floor(total / PTS_PER_SAT[g]);
+    w.carry = total - sats * PTS_PER_SAT[g];
+    if (sats > 0) {
+      var allowed = window.SatsFamilyCapTake(g, sats);
+      if (allowed < sats) w.carry = 0;
+      if (allowed > 0) { w[g] = (w[g] || 0) + allowed; save(w); toast("⚡ +" + allowed + " sats"); render(); return; }
+    }
+    save(w);
   };
 
   // Auto-check verified entitlements once on load. Returning from payment
