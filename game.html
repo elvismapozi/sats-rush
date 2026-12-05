@@ -373,7 +373,7 @@
             </div>
             <!-- PREMIUM -->
             <div class="tab-panel" id="panel-premium" role="tabpanel" aria-labelledby="tab-premium">
-              <p class="fineprint" style="margin-top:0;">Starter Pack and VIP are live now — pay with crypto via NOWPayments, then tap “I've paid — unlock”. Premium applies to Sats Rush only. The other upgrades below switch on at launch.</p>
+              <p class="fineprint" style="margin-top:0;">Starter Pack and VIP are live now — pay with crypto via NOWPayments and your payment is verified automatically. Premium applies to Sats Rush only. The other upgrades below switch on at launch.</p>
               <div id="premiumList"></div>
             </div>
             <!-- WALLET -->
@@ -459,7 +459,7 @@
         { id: "starter",   name: "Starter Pack",      price: "$0.99",  icon: "gift",  tag: "One-time",
           buy: "https://nowpayments.io/payment/?iid=4977810485",
           desc: "10,000 sats dropped straight into your balance, a Second-Hand GPU rig installed and running, and a 2× boost for your first 24 hours. One per player — the cheapest way to skip the slow start.",
-          note: "One-time purchase: each player can buy the Starter Pack once. After paying, tap \"I've paid — unlock\" and the sats, rig and boost are credited instantly." },
+          note: "One-time purchase: each player can buy the Starter Pack once. After paying, the sats, rig and boost are credited as soon as your payment is verified." },
         { id: "vip",       name: "VIP Membership",    price: "$4.99", icon: "crown", tag: "30 days", featured: true,
           buy: "https://nowpayments.io/payment/?iid=5451775748",
           desc: "For 30 days: a 2× mining multiplier on everything, +50 wallet sats every day you play, and the VIP badge. The wallet sats alone can cover the month.",
@@ -497,19 +497,41 @@
       RIGS.forEach(function (r) { S.rigs[r.id] = 0; });
 
       /* ================= PREMIUM (Sats Rush only — satsFamilyPremium_v1) ================= */
+      /* Local premium state is set ONLY from server-verified entitlements
+         (NOWPayments IPN via Netlify Functions). "Applied" flags mark one-time
+         benefits already granted on this device. */
       var PREMIUM_KEY = "satsFamilyPremium_v1";
+      var API_BASE = (location.protocol === "file:" || location.protocol === "content:") ? "https://satsrush.netlify.app" : "";
+      function playerId() {
+        var id = null;
+        try { id = localStorage.getItem("satsFamilyPlayerId_v1"); } catch (e) {}
+        if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+        if (window.crypto && typeof crypto.randomUUID === "function") id = crypto.randomUUID();
+        else id = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+          var r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8);
+          return v.toString(16);
+        });
+        try { localStorage.setItem("satsFamilyPlayerId_v1", id); } catch (e) {}
+        return id;
+      }
       function loadPremiumAll() {
         try { var p = JSON.parse(localStorage.getItem(PREMIUM_KEY) || "null"); if (p && typeof p === "object") return p; } catch (e) {}
         return {};
       }
       function premiumState() {
         var p = loadPremiumAll().rush || {};
-        return { starter: !!p.starter, vipUntil: p.vipUntil || 0, vipDailyLast: p.vipDailyLast || "",
+        return { starter: !!p.starter,
+                 starterApplied: (p.starterApplied === undefined ? !!p.starter : !!p.starterApplied),
+                 vipUntil: (typeof p.vipUntil === "number" ? p.vipUntil : 0),
+                 vipAppliedUntil: (typeof p.vipAppliedUntil === "number" ? p.vipAppliedUntil : 0),
+                 vipDailyLast: p.vipDailyLast || "",
                  vipActive: typeof p.vipUntil === "number" && p.vipUntil > Date.now() };
       }
       function savePremiumState(st) {
         var all = loadPremiumAll();
-        all.rush = { starter: !!st.starter, vipUntil: st.vipUntil || 0, vipDailyLast: st.vipDailyLast || "" };
+        all.rush = { starter: !!st.starter, starterApplied: !!st.starterApplied,
+                     vipUntil: st.vipUntil || 0, vipAppliedUntil: st.vipAppliedUntil || 0,
+                     vipDailyLast: st.vipDailyLast || "" };
         try { localStorage.setItem(PREMIUM_KEY, JSON.stringify(all)); } catch (e) {}
         vipCacheAt = 0; /* force vipActive() refresh */
       }
@@ -529,24 +551,65 @@
         S.wallet += 50;
         toast("VIP daily — <span class='t-green'>+50 wallet sats</span>");
       }
-      function unlockPremium(pack) {
-        var st = premiumState();
-        if (pack === "starter") {
-          if (st.starter) { toast("Starter Pack already unlocked on this device"); return; }
-          st.starter = true; savePremiumState(st);
-          S.sats += 10000;
-          S.rigs.gpu1 = (S.rigs.gpu1 || 0) + 1;
-          S.boostUntil = Math.max(S.boostUntil, Date.now() + 24 * 3600 * 1000);
-          blip(880);
-          toast("Starter Pack unlocked — <span class='t-green'>+10,000 sats</span>, GPU rig installed, <span class='t-green'>2× boost for 24h</span>");
-        } else if (pack === "vip") {
-          st.vipUntil = (st.vipActive ? st.vipUntil : Date.now()) + 30 * 864e5;
-          savePremiumState(st);
-          claimVipDaily();
-          blip(880);
-          toast("VIP active — <span class='t-green'>2× mining</span> until " + fmtDate(st.vipUntil));
-        } else return;
-        saveGame(); renderPremium(); renderAll();
+      function applyStarterBenefits() {
+        S.sats += 10000;
+        S.rigs.gpu1 = (S.rigs.gpu1 || 0) + 1;
+        S.boostUntil = Math.max(S.boostUntil, Date.now() + 24 * 3600 * 1000);
+        blip(880);
+        toast("Starter Pack unlocked — <span class='t-green'>+10,000 sats</span>, GPU rig installed, <span class='t-green'>2× boost for 24h</span>");
+      }
+      /* Apply server-verified entitlements for Sats Rush. One-time Starter
+         benefits are granted exactly once per device (starterApplied flag). */
+      function applyEntitlements(ent) {
+        if (!ent || !ent.rush) return false;
+        var e = ent.rush, st = premiumState(), changed = false;
+        if (e.starter && !st.starterApplied) {
+          st.starter = true; st.starterApplied = true; savePremiumState(st);
+          applyStarterBenefits(); changed = true;
+        } else if (!!e.starter !== st.starter) {
+          st.starter = !!e.starter; savePremiumState(st); changed = true;
+        }
+        var sv = (typeof e.vipUntil === "number" ? e.vipUntil : 0);
+        if (sv !== st.vipUntil) { st.vipUntil = sv; savePremiumState(st); changed = true; }
+        if (sv > st.vipAppliedUntil) {
+          st.vipAppliedUntil = sv; savePremiumState(st);
+          if (sv > Date.now()) { blip(880); toast("VIP active — <span class='t-green'>2× mining</span> until " + fmtDate(sv)); }
+          changed = true;
+        }
+        if (changed) { claimVipDaily(); saveGame(); renderPremium(); renderAll(); }
+        return changed;
+      }
+      function checkEntitlements(cb) {
+        fetch(API_BASE + "/.netlify/functions/entitlements?playerId=" + encodeURIComponent(playerId()))
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            var ent = d && d.entitlements ? d.entitlements : null;
+            var changed = ent ? applyEntitlements(ent) : false;
+            if (cb) cb(ent, changed);
+          })
+          .catch(function () { if (cb) cb(null, false); });
+      }
+      function buyPremium(pack, btn) {
+        var p = null; PREMIUM.forEach(function (x) { if (x.id === pack) p = x; });
+        var fallback = p && p.buy;
+        var win = window.open("", "_blank"); /* opened in the click handler to dodge popup blockers */
+        if (btn) { btn.disabled = true; btn.textContent = "Creating invoice…"; }
+        function go(url) {
+          if (win) { try { win.location = url; return; } catch (e) {} }
+          window.open(url, "_blank", "noopener");
+        }
+        function fail() {
+          if (fallback) go(fallback);
+          else { if (win) win.close(); toast("Payments are temporarily unavailable — try again soon"); }
+        }
+        fetch(API_BASE + "/.netlify/functions/create-invoice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ playerId: playerId(), game: "rush", pack: pack })
+        }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { if (d && d.invoice_url) go(d.invoice_url); else fail(); })
+          .catch(fail)
+          .then(function () { renderPremium(); });
       }
 
       /* ================= SAVE / LOAD ================= */
@@ -782,8 +845,8 @@
             if (ownedStarter) {
               html += '<button disabled style="margin-top:4px;">Unlocked ✓</button>';
             } else {
-              html += '<a class="btn primary" href="' + p.buy + '" target="_blank" rel="noopener" style="margin-top:4px; display:inline-block; text-decoration:none;">Buy — pay with crypto</a><br/>' +
-                '<button data-unlock="' + p.id + '" style="margin-top:4px;">I\'ve paid — unlock</button>';
+              html += '<button class="btn primary" data-buy="' + p.id + '" style="margin-top:4px;">Buy — pay with crypto</button><br/>' +
+                '<button data-check="' + p.id + '" style="margin-top:4px;">Check payment</button>';
             }
           } else {
             html += '<button data-premium="' + p.id + '" style="margin-top:4px;">Launch details</button>';
@@ -802,8 +865,18 @@
               [{ label: "Got it", primary: true }]);
           });
         });
-        Array.prototype.forEach.call($("premiumList").querySelectorAll("button[data-unlock]"), function (b) {
-          b.addEventListener("click", function () { unlockPremium(b.getAttribute("data-unlock")); });
+        Array.prototype.forEach.call($("premiumList").querySelectorAll("button[data-buy]"), function (b) {
+          b.addEventListener("click", function () { buyPremium(b.getAttribute("data-buy"), b); });
+        });
+        Array.prototype.forEach.call($("premiumList").querySelectorAll("button[data-check]"), function (b) {
+          b.addEventListener("click", function () {
+            b.disabled = true; b.textContent = "Checking…";
+            checkEntitlements(function (ent, changed) {
+              if (!ent) toast("Couldn't reach the payment server — check your connection and try again");
+              else if (!changed) toast("No verified payment found yet — if you just paid, give it a minute and check again");
+              renderPremium();
+            });
+          });
         });
       }
 
@@ -1071,18 +1144,24 @@
       renderPremium();
       renderAll();
 
-      /* premium: return-URL unlock (?paid=starter|vip) + VIP daily wallet sats */
+      /* premium: verify entitlements with the server (auto-check on load;
+         ?paid= only triggers verification — never a blind unlock) + VIP daily */
       (function () {
-        var m = /[?&]paid=(starter|vip)\b/.exec(location.search);
-        if (m) {
+        var hasPaid = /[?&]paid=(starter|vip)\b/.test(location.search);
+        if (hasPaid) {
           try {
             var u = new URL(location.href);
             u.searchParams.delete("paid");
             history.replaceState(null, "", u.pathname + u.search + u.hash);
           } catch (e) {}
-          unlockPremium(m[1]);
         }
         claimVipDaily();
+        var tries = hasPaid ? 4 : 1;
+        (function attempt(n) {
+          checkEntitlements(function (ent, changed) {
+            if (!changed && n < tries) setTimeout(function () { attempt(n + 1); }, 4000);
+          });
+        })(1);
         renderAll();
       })();
 
@@ -1105,7 +1184,7 @@
   
 
 
-<!-- SATS FAMILY WALLET v1 — shared sats wallet across Sats Rush, Merge Mania, Block Rush -->
+<!-- SATS FAMILY WALLET v2 — shared sats wallet across Sats Rush, Merge Mania, Block Rush -->
 <style>
   #sf-badge{position:fixed;left:12px;bottom:12px;z-index:9999;background:#111827;color:#fbbf24;border:1px solid #f59e0b;border-radius:999px;padding:8px 14px;font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);user-select:none}
   #sf-panel{position:fixed;left:12px;bottom:56px;z-index:9999;width:min(320px,calc(100vw - 24px));background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:16px;padding:16px;font:14px/1.5 system-ui,sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.45);display:none}
@@ -1147,6 +1226,24 @@
   var DAILY_BONUS = 10;       // sats for first play each day
   var path = location.pathname;
   var game = path.indexOf("merge") >= 0 ? "merge" : path.indexOf("block") >= 0 ? "block" : path.indexOf("game") >= 0 ? "rush" : "hub";
+  // Netlify Functions live on the website; APKs (file://) must call the site origin.
+  var API_BASE = (location.protocol === "file:" || location.protocol === "content:") ? "https://satsrush.netlify.app" : "";
+
+  // Player ID (stable per device) — ties NOWPayments invoices to this player.
+  var PID_KEY = "satsFamilyPlayerId_v1";
+  function playerId(){
+    var id = null;
+    try { id = localStorage.getItem(PID_KEY); } catch(e){}
+    if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+    if (window.crypto && typeof crypto.randomUUID === "function") id = crypto.randomUUID();
+    else id = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c){
+      var r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+    try { localStorage.setItem(PID_KEY, id); } catch(e){}
+    return id;
+  }
+  window.SatsFamilyPlayerId = playerId;
 
   function load(){
     try { var w = JSON.parse(localStorage.getItem(KEY) || "null"); if (w) return w; } catch(e){}
@@ -1194,41 +1291,94 @@
   })();
 
   // Premium state (per game — "this game only"): satsFamilyPremium_v1
-  // { rush:{starter,vipUntil,vipDailyLast}, merge:{starter,vipUntil}, block:{starter,vipUntil} }
+  // { rush:{starter,starterApplied,vipUntil,vipAppliedUntil,vipDailyLast},
+  //   merge:{starter,starterApplied,vipUntil,vipAppliedUntil},
+  //   block:{starter,starterApplied,vipUntil,vipAppliedUntil} }
+  // Local state is only set from SERVER-VERIFIED entitlements (NOWPayments IPN).
+  // "Applied" flags mark one-time benefits already granted on this device.
   var PKEY = "satsFamilyPremium_v1";
   function loadPremium(){
     try { var p = JSON.parse(localStorage.getItem(PKEY) || "null"); if (p && typeof p === "object") return p; } catch(e){}
     return {};
   }
   function savePremium(p){ try { localStorage.setItem(PKEY, JSON.stringify(p)); } catch(e){} }
-  function vipActive(g){
-    var p = loadPremium()[g];
-    return !!(p && typeof p.vipUntil === "number" && p.vipUntil > Date.now());
+  function premState(g){
+    var p = loadPremium()[g] || {};
+    return {
+      starter: !!p.starter,
+      // Legacy v1 state had no applied flag: starter=true meant benefits were granted.
+      starterApplied: (p.starterApplied === undefined ? !!p.starter : !!p.starterApplied),
+      vipUntil: (typeof p.vipUntil === "number" ? p.vipUntil : 0),
+      vipAppliedUntil: (typeof p.vipAppliedUntil === "number" ? p.vipAppliedUntil : 0),
+      vipDailyLast: p.vipDailyLast || ""
+    };
   }
+  function setPrem(g, patch){
+    var all = loadPremium(), p = all[g] || {};
+    for (var k in patch) p[k] = patch[k];
+    all[g] = p; savePremium(all);
+  }
+  function vipActive(g){ return premState(g).vipUntil > Date.now(); }
+
+  // Apply server-verified entitlements. Merge/Block benefits are granted here
+  // (shared wallet buckets); Sats Rush benefits are granted by game.html, so
+  // here we only mirror its entitlement flags.
+  function applyEntitlements(ent){
+    if (!ent) return { changed: false, granted: [] };
+    var changed = false, granted = [];
+    ["merge", "block"].forEach(function(g){
+      var e = ent[g]; if (!e) return;
+      var st = premState(g);
+      if (e.starter && !st.starterApplied) {
+        var w = load(); w[g] += 500; save(w);
+        setPrem(g, { starter: true, starterApplied: true });
+        changed = true; granted.push(g + ":starter");
+      } else if (!!e.starter !== st.starter) {
+        setPrem(g, { starter: !!e.starter }); changed = true;
+      }
+      var sv = (typeof e.vipUntil === "number" ? e.vipUntil : 0);
+      if (sv !== st.vipUntil) { setPrem(g, { vipUntil: sv }); changed = true; }
+      if (sv > st.vipAppliedUntil) {
+        setPrem(g, { vipAppliedUntil: sv });
+        if (sv > Date.now()) granted.push(g + ":vip");
+      }
+    });
+    var er = ent.rush;
+    if (er) {
+      var sr = premState("rush"), patch = {};
+      if (!!er.starter !== sr.starter) patch.starter = !!er.starter;
+      var svr = (typeof er.vipUntil === "number" ? er.vipUntil : 0);
+      if (svr !== sr.vipUntil) patch.vipUntil = svr;
+      if (Object.keys(patch).length) { setPrem("rush", patch); changed = true; }
+    }
+    if (changed) {
+      render();
+      try { window.dispatchEvent(new Event("satsfamily:premium")); } catch(e){}
+    }
+    return { changed: changed, granted: granted };
+  }
+
+  function fetchEntitlements(cb){
+    var url = API_BASE + "/.netlify/functions/entitlements?playerId=" + encodeURIComponent(playerId());
+    fetch(url).then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ cb(d && d.entitlements ? d.entitlements : null); })
+      .catch(function(){ cb(null); });
+  }
+  function checkEntitlements(cb){
+    fetchEntitlements(function(ent){
+      var res = ent ? applyEntitlements(ent) : { changed: false, granted: [] };
+      if (cb) cb(ent, res);
+    });
+  }
+
   window.SatsFamilyPremium = {
     state: function(g){
-      var p = loadPremium()[g] || {};
-      return { starter: !!p.starter, vipUntil: p.vipUntil || 0, vipActive: vipActive(g) };
+      var st = premState(g);
+      return { starter: st.starter, vipUntil: st.vipUntil, vipActive: st.vipUntil > Date.now() };
     },
-    unlock: function(g, pack){
-      var all = loadPremium(), p = all[g] || {};
-      if (pack === "starter") {
-        if (p.starter) return { ok: false, already: true };
-        p.starter = true;
-        all[g] = p; savePremium(all);
-        if (g === "merge" || g === "block") {
-          var w = load(); w[g] += 500; save(w); render();
-        }
-        return { ok: true };
-      }
-      if (pack === "vip") {
-        var base = (typeof p.vipUntil === "number" && p.vipUntil > Date.now()) ? p.vipUntil : Date.now();
-        p.vipUntil = base + 30 * 864e5;
-        all[g] = p; savePremium(all);
-        return { ok: true, vipUntil: p.vipUntil };
-      }
-      return { ok: false };
-    }
+    check: checkEntitlements,
+    fetchEntitlements: fetchEntitlements,
+    applyEntitlements: applyEntitlements
   };
   window.SatsFamilyToast = toast;
 
@@ -1244,22 +1394,28 @@
     else save(w);
   };
 
-  // Return-URL unlock: ?paid=starter|vip — Merge/Block handled here;
-  // Sats Rush applies its own benefits in game.html.
-  (function paidParam(){
-    if (game !== "merge" && game !== "block") return;
-    var m = /[?&]paid=(starter|vip)\b/.exec(location.search);
-    if (!m) return;
-    var res = window.SatsFamilyPremium.unlock(game, m[1]);
-    try {
-      var u = new URL(location.href);
-      u.searchParams.delete("paid");
-      history.replaceState(null, "", u.pathname + u.search + u.hash);
-    } catch(e){}
-    setTimeout(function(){
-      toast(res.ok ? "✅ Premium unlocked — thanks for supporting the game!" : "Premium already active on this device");
-      render();
-    }, 600);
+  // Auto-check verified entitlements once on load. Returning from payment
+  // (?paid=starter|vip) only triggers verification checks — never a blind
+  // unlock — and retries a few times because the IPN can lag behind.
+  (function initEntitlements(){
+    var hasPaid = /[?&]paid=(starter|vip)\b/.test(location.search);
+    if (hasPaid) {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete("paid");
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      } catch(e){}
+    }
+    var tries = hasPaid ? 4 : 1;
+    (function attempt(n){
+      checkEntitlements(function(ent, res){
+        if (res && res.granted && res.granted.length) {
+          toast("✅ Payment verified — premium unlocked!");
+        } else if (n < tries) {
+          setTimeout(function(){ attempt(n + 1); }, 4000);
+        }
+      });
+    })(1);
   })();
 
   // Badge toggle + live refresh
