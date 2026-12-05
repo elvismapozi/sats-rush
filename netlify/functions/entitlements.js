@@ -1,11 +1,12 @@
 // Sats Family — read a player's verified entitlements.
-// GET ?playerId=... -> { entitlements: { rush:{starter,vipUntil}, merge:{...}, block:{...} } }
+// GET ?playerId=... -> { entitlements: { rush:{starter,vipUntil}, merge:{...}, block:{...}, crush:{...} } }
+// Netlify Functions v2 (ESM default-export handler; Blobs auto-configures).
 "use strict";
 
-const { getStore } = require("@netlify/blobs");
+import { getStore } from "@netlify/blobs";
 
 const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
-const GAMES = ["rush", "merge", "block"];
+const GAMES = ["rush", "merge", "block", "crush"];
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -16,14 +17,14 @@ const CORS = {
 };
 
 function reply(statusCode, obj) {
-  return { statusCode, headers: CORS, body: JSON.stringify(obj) };
+  return new Response(JSON.stringify(obj), { status: statusCode, headers: CORS });
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
-  if (event.httpMethod !== "GET") return reply(405, { error: "GET only" });
+export default async (req, context) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "GET") return reply(405, { error: "GET only" });
 
-  const playerId = (event.queryStringParameters || {}).playerId || "";
+  const playerId = new URL(req.url).searchParams.get("playerId") || "";
   if (!PLAYER_ID_RE.test(playerId)) return reply(400, { error: "Invalid playerId" });
 
   const entitlements = {};

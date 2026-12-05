@@ -2,13 +2,14 @@
 // Verifies the HMAC-SHA512 signature, and on payment_status "finished"
 // stores the entitlement in Netlify Blobs ("entitlements" store).
 // Secret: NOWPAYMENTS_IPN_SECRET (Netlify env var). Never hardcode keys.
+// Netlify Functions v2 (ESM default-export handler; Blobs auto-configures).
 "use strict";
 
-const crypto = require("crypto");
-const { getStore } = require("@netlify/blobs");
+import crypto from "node:crypto";
+import { getStore } from "@netlify/blobs";
 
 const VIP_MS = 30 * 24 * 60 * 60 * 1000;
-const GAMES = { rush: true, merge: true, block: true };
+const GAMES = { rush: true, merge: true, block: true, crush: true };
 const PACKS = { starter: true, vip: true };
 const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -51,28 +52,28 @@ function computeVipUntil(existingVipUntil, now) {
   return base + VIP_MS;
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== "POST") return { statusCode: 405, body: "POST only" };
+export default async (req, context) => {
+  if (req.method !== "POST") return new Response("POST only", { status: 405 });
 
   let body;
   try {
-    body = JSON.parse(event.body || "{}");
+    body = JSON.parse(await req.text());
   } catch (e) {
-    return { statusCode: 400, body: "Invalid JSON" };
+    return new Response("Invalid JSON", { status: 400 });
   }
 
-  const sig = event.headers["x-nowpayments-sig"] || event.headers["X-Nowpayments-Sig"];
+  const sig = req.headers.get("x-nowpayments-sig");
   if (!verifySignature(body, sig, process.env.NOWPAYMENTS_IPN_SECRET)) {
-    return { statusCode: 401, body: "Invalid signature" };
+    return new Response("Invalid signature", { status: 401 });
   }
 
   // Only completed payments grant entitlements. Acknowledge everything else.
   if (body.payment_status !== "finished") {
-    return { statusCode: 200, body: JSON.stringify({ ok: true, ignored: body.payment_status || null }) };
+    return new Response(JSON.stringify({ ok: true, ignored: body.payment_status || null }), { status: 200 });
   }
 
   const parsed = parseOrderId(body.order_id);
-  if (!parsed) return { statusCode: 200, body: JSON.stringify({ ok: true, ignored: "unknown order_id" }) };
+  if (!parsed) return new Response(JSON.stringify({ ok: true, ignored: "unknown order_id" }), { status: 200 });
 
   const { playerId, game, pack } = parsed;
   const key = `${playerId}:${game}:${pack}`;
@@ -84,7 +85,7 @@ exports.handler = async (event) => {
 
   // Idempotency: NOWPayments may re-send the same IPN. Never double-extend VIP.
   if (existing && paymentId && String(existing.paymentId) === paymentId) {
-    return { statusCode: 200, body: JSON.stringify({ ok: true, duplicate: true }) };
+    return new Response(JSON.stringify({ ok: true, duplicate: true }), { status: 200 });
   }
 
   const now = Date.now();
@@ -98,8 +99,8 @@ exports.handler = async (event) => {
   }
   await store.setJSON(key, record);
 
-  return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+  return new Response(JSON.stringify({ ok: true }), { status: 200 });
 };
 
 // Exported for local logic tests only.
-exports._test = { sortObject, verifySignature, parseOrderId, computeVipUntil };
+export const _test = { sortObject, verifySignature, parseOrderId, computeVipUntil };

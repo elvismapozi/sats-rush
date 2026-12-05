@@ -1,11 +1,12 @@
 // Sats Family — create a NOWPayments invoice for one premium pack.
 // POST JSON { playerId, game, pack } -> { invoice_url }
 // Secrets: NOWPAYMENTS_API_KEY (Netlify env var). Never hardcode keys.
+// Netlify Functions v2 (ESM default-export handler).
 "use strict";
 
 const PRICES = { starter: 0.99, vip: 4.99 };
-const GAME_NAMES = { rush: "Sats Rush", merge: "Merge Mania", block: "Block Rush" };
-const GAME_PAGES = { rush: "game.html", merge: "merge-mania.html", block: "block-rush.html" };
+const GAME_NAMES = { rush: "Sats Rush", merge: "Merge Mania", block: "Block Rush", crush: "Sats Crush" };
+const GAME_PAGES = { rush: "game.html", merge: "merge-mania.html", block: "block-rush.html", crush: "sats-crush.html" };
 const PACK_NAMES = { starter: "Starter Pack", vip: "VIP (30 days)" };
 const SITE = "https://satsrush.netlify.app";
 const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -18,16 +19,16 @@ const CORS = {
 };
 
 function reply(statusCode, obj) {
-  return { statusCode, headers: CORS, body: JSON.stringify(obj) };
+  return new Response(JSON.stringify(obj), { status: statusCode, headers: CORS });
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
-  if (event.httpMethod !== "POST") return reply(405, { error: "POST only" });
+export default async (req, context) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return reply(405, { error: "POST only" });
 
   let body;
   try {
-    body = JSON.parse(event.body || "{}");
+    body = JSON.parse(await req.text());
   } catch (e) {
     return reply(400, { error: "Invalid JSON body" });
   }
