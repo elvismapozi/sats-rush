@@ -10,7 +10,7 @@ import { getStore } from "@netlify/blobs";
 
 const VIP_MS = 30 * 24 * 60 * 60 * 1000;
 const GAMES = { rush: true, merge: true, block: true, crush: true };
-const PACKS = { starter: true, vip: true };
+const PACKS = { starter: true, vip: true, noads: true };
 const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 // Recursively sort object keys alphabetically (NOWPayments signature scheme).
@@ -96,6 +96,9 @@ export default async (req, context) => {
   };
   if (pack === "vip") {
     record.vipUntil = computeVipUntil(existing && existing.vipUntil, now);
+  }
+  if (pack === "noads") {
+    record.noads = true; // Remove Ads — permanent, no expiry
   }
   await store.setJSON(key, record);
 

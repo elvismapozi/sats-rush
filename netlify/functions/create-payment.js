@@ -10,9 +10,9 @@
 // Netlify Functions v2 (ESM default-export handler).
 "use strict";
 
-const PRICES = { starter: 0.99, vip: 4.99 };
+const PRICES = { starter: 0.99, vip: 4.99, noads: 6.99 };
 const GAME_NAMES = { rush: "Sats Rush", merge: "Merge Mania", block: "Block Rush", crush: "Sats Crush" };
-const PACK_NAMES = { starter: "Starter Pack", vip: "VIP (30 days)" };
+const PACK_NAMES = { starter: "Starter Pack", vip: "VIP (30 days)", noads: "Remove Ads" };
 const PAY_CURRENCIES = { usdtbsc: true, btc: true, ltc: true, trx: true, doge: true, eth: true };
 const SITE = "https://satsrush.netlify.app";
 const PLAYER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;

@@ -28,7 +28,7 @@ export default async (req, context) => {
   if (!PLAYER_ID_RE.test(playerId)) return reply(400, { error: "Invalid playerId" });
 
   const entitlements = {};
-  GAMES.forEach((g) => { entitlements[g] = { starter: false, vipUntil: null }; });
+  GAMES.forEach((g) => { entitlements[g] = { starter: false, vipUntil: null, noads: false }; });
 
   const store = getStore("entitlements");
   let listing;
@@ -49,6 +49,7 @@ export default async (req, context) => {
     if (!rec) continue;
     if (pack === "starter") entitlements[game].starter = true;
     if (pack === "vip" && typeof rec.vipUntil === "number") entitlements[game].vipUntil = rec.vipUntil;
+    if (pack === "noads") entitlements[game].noads = true;
   }
 
   return reply(200, { entitlements });
