@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
   <meta name="monetag" content="c24d84e7f8d9e57964f7db35669c0c62">
-  <script>(function(s){s.dataset.zone='12432511',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sats Family — Play. Earn sats.</title>
@@ -511,21 +510,27 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   "use strict";
   /* ===== ADS CONFIG (daily-claim rewarded gate + interstitial breaks) =====
      ADS LIVE (2026-12-06): Monetag Vignette Banner, zone 12432511. The vignette
-     script (installed after <head> on every page) shows full-screen interstitials
-     automatically a few seconds after a page loads / on navigation, with Monetag's
-     own server-side frequency capping. The website vignette has NO on-demand API,
-     and Monetag has NO rewarded format for plain websites (Rewarded Interstitial
-     is Telegram Mini App SDK only) — so the hooks below are wired to what exists:
+     is a small centered ad over a gray overlay (NOT full-screen), shown
+     automatically a few seconds after a page loads / on navigation, with
+     Monetag's own server-side frequency capping (a few ads per visitor per
+     period — during one long play session it stops showing). The website
+     vignette has NO on-demand API, and Monetag has NO rewarded format for
+     plain websites (Rewarded Interstitial is Telegram Mini App SDK only) —
+     so the hooks below are wired to what exists:
        window.SatsFamilyAds = { showRewarded: function(){ return Promise<boolean> } }
      showRewarded (daily claim gate): a NAVIGATION gate. Tapping Watch saves a
      pending-claim flag and loads the home page, where the vignette plays; on
-     arrival the claim is granted (see the pending-claim check by announceDaily).
-     The player always generates a real ad-serving page view to claim. If the
-     vignette is capped for that load, the claim still grants (amounts are tiny
-     and the player sees vignettes all session).
+     arrival the claim is granted ONLY if a vignette actually appears on that
+     load (see watchVignette + grantPendingReward). If Monetag serves nothing
+     (frequency-capped), the claim stays claimable — never credit without an ad.
+     Remove Ads owners skip the gate entirely (they paid to skip ads).
      showInterstitial is intentionally NOT defined: in-game breaks (level-up,
-     game-over) skip silently and real ads show on navigation instead — the
-     vignette cannot be forced at an exact in-game moment.
+     game-over) show an UPGRADE PROPOSAL instead (Remove Ads / VIP, max once
+     per 3 min, skippable, never blocking) — the vignette cannot be forced at
+     an exact in-game moment, and real ads show on navigation instead.
+     The vignette <script> is NOT a static tag: loadVignette() injects it only
+     when the player does NOT own Remove Ads in any game (site-wide ad, so one
+     Remove Ads purchase removes it everywhere).
      ADS_LIVE = false would restore the honest placeholder panels (3s countdown).
      window.SatsFamilyAdsLive (boolean), if set, overrides ADS_LIVE at runtime. */
   var ADS_LIVE = true;
@@ -551,6 +556,72 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       return new Promise(function(){});
     }
   };
+  // ---- Monetag vignette loader (live 2026-12-06, zone 12432511) ----
+  // The vignette script is injected here, NOT as a static tag: it loads only
+  // when the player does NOT own Remove Ads in any game. The vignette is a
+  // site-wide ad, so one Remove Ads purchase ($6.99) removes it everywhere.
+  function anyNoAdsOwned(){
+    try {
+      var p = loadPremium();
+      return ["rush", "merge", "block", "crush"].some(function(g){ return !!(p[g] && p[g].noads); });
+    } catch(e){ return false; }
+  }
+  (function loadVignette(){
+    if (anyNoAdsOwned()) return;
+    try {
+      if (document.querySelector('script[data-zone="12432511"]')) return; // already loaded
+      var s = document.createElement("script");
+      s.dataset.zone = "12432511";
+      s.src = "https://n6wxm.com/vignette.min.js";
+      (document.head || document.documentElement).appendChild(s);
+    } catch(e){}
+  })();
+
+  // ---- Vignette-seen detection (daily-claim gate) ----
+  // The Monetag vignette arrives as a body-level <iframe> with no id/name,
+  // injected after load as the last top-level element (verified live 2026-12-06
+  // on the device browser). The A-ADS banner iframe is nested + named and the
+  // Netlify badge iframe is named — neither matches. The latch is per page
+  // load only (plain variable): a vignette seen on an earlier page must NOT
+  // credit a later claim — the ad has to play on the claim's own load.
+  var vignetteSeen = false;
+  function isVignetteFrame(el){
+    if (!el || el.tagName !== "IFRAME") return false;
+    if (el.parentNode !== document.body) return false;
+    if (el.id || el.getAttribute("name") || el.getAttribute("title")) return false;
+    return true;
+  }
+  function markVignetteSeen(){ vignetteSeen = true; }
+  (function watchVignette(){
+    try {
+      if (document.querySelectorAll) {
+        var frames = document.querySelectorAll("body > iframe");
+        for (var i = 0; i < frames.length; i++) if (isVignetteFrame(frames[i])) { markVignetteSeen(); break; }
+      }
+      if (typeof MutationObserver === "function" && document.body) {
+        var mo = new MutationObserver(function(muts){
+          for (var m = 0; m < muts.length; m++) {
+            var nodes = muts[m].addedNodes || [];
+            for (var n = 0; n < nodes.length; n++) if (isVignetteFrame(nodes[n])) { markVignetteSeen(); return; }
+          }
+        });
+        mo.observe(document.body, { childList: true });
+      }
+    } catch(e){}
+  })();
+  function waitForVignette(timeoutMs){
+    return new Promise(function(resolve){
+      if (vignetteSeen) { resolve(true); return; }
+      var done = false;
+      var to = setTimeout(function(){ finish(false); }, timeoutMs);
+      var iv = setInterval(function(){ if (vignetteSeen) finish(true); }, 250);
+      function finish(ok){
+        if (done) return; done = true;
+        clearTimeout(to); clearInterval(iv);
+        resolve(ok);
+      }
+    });
+  }
   var KEY = "satsFamilyWallet_v1";
   var PTS_PER_SAT = { merge: 100, block: 100, crush: 100 };  // base score points per sat (generous early; taper below slows later earning)
   var EARN_CAPS = { merge: 20, block: 20, crush: 20, rush: 30 };  // max free sats per day per game
@@ -812,12 +883,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     closeAdGate();
     adState = { busy: false, timer: null, token: ++adSeq };
     var txt = adEl("sf-ad-text");
-    if (txt) txt.textContent = (adsLive() && adProvider())
-      ? "Tap Watch — you'll go to the home page where the ad plays, then your +" + DAILY_REWARDS[cd - 1] + " sats are claimed"
+    if (txt) txt.textContent = anyNoAdsOwned()
+      ? "You own Remove Ads — claim your +" + DAILY_REWARDS[cd - 1] + " sats, no ad needed"
+      : (adsLive() && adProvider())
+      ? "Tap Watch — you'll go to the home page where the ad plays. Your +" + DAILY_REWARDS[cd - 1] + " sats are claimed only if an ad actually plays"
       : "Watch a short ad to claim your +" + DAILY_REWARDS[cd - 1] + " sats";
     var stage = adEl("sf-ad-stage"); if (stage) stage.style.display = "none";
     var watch = adEl("sf-ad-watch");
-    if (watch) { watch.disabled = false; watch.textContent = "▶ Watch ad"; watch.style.display = "block"; }
+    if (watch) { watch.disabled = false; watch.textContent = anyNoAdsOwned() ? "Claim +" + DAILY_REWARDS[cd - 1] + " sats" : "▶ Watch ad"; watch.style.display = "block"; }
     adError("");
     var ov = adEl("sf-ad-overlay");
     if (ov) ov.style.display = "flex";
@@ -860,6 +933,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     adError("");
     var watch = adEl("sf-ad-watch");
     if (watch) { watch.disabled = true; watch.textContent = "Loading ad…"; }
+    if (anyNoAdsOwned()) { adGrant(token); return; } // paid to skip ads — no ad needed
     var prov = adProvider();
     if (adsLive() && prov) {
       var p;
@@ -890,18 +964,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     openAdGate: openAdGate, closeAdGate: closeAdGate
   };
 
-  // ---- Interstitial ad breaks ----
+  // ---- Interstitial ad breaks + upgrade proposal ----
   // Games call SatsFamilyShowInterstitial() at natural breaks ONLY
   // (level-up, game-over panel, quest/mission claim, prestige). LIVE (2026-12-06):
-  // the Monetag vignette shows real interstitials automatically on page
-  // navigation; no on-demand trigger exists, so no showInterstitial is defined
-  // and breaks skip silently here (never block the game). The placeholder panel
-  // below only runs while ADS_LIVE is false. VIP does NOT remove interstitials
-  // (VIP = 2x earn); only a verified "noads" entitlement (future Remove Ads
-  // purchase) would skip them.
+  // the Monetag vignette shows real ads automatically on page navigation; no
+  // on-demand trigger exists, so breaks CANNOT force a real ad. Instead a break
+  // shows an UPGRADE PROPOSAL (Remove Ads / VIP) — the "ad proposal" the owner
+  // asked for — capped at most once per 3 minutes, never two in a row, always
+  // skippable, never blocking the game. VIP does NOT remove proposals (VIP = 2x
+  // earn); only a verified "noads" entitlement (Remove Ads purchase) skips them.
   var INT_MIN_GAP_MS = 90000;
+  var PROP_MIN_GAP_MS = 180000; // upgrade proposal: at most once per 3 min
   var INT_TIMEOUT_MS = 15000;
   var lastInterstitialAt = 0;
+  var lastProposalAt = 0;
   var intShowing = false;
   function intProvider(){
     return (window.SatsFamilyAds && typeof window.SatsFamilyAds.showInterstitial === "function")
@@ -936,6 +1012,68 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (closeBtn) closeBtn.addEventListener("click", finish);
     });
   }
+  function showUpgradeProposal(){
+    return new Promise(function(resolve){
+      var ov = adEl("sf-int-overlay");
+      var card = document.getElementById("sf-int-card");
+      if (!ov || !card) { resolve(); return; }
+      var done = false;
+      var origHtml = card.innerHTML;
+      var vipOn = false;
+      try { vipOn = vipActive(game); } catch(e){}
+      card.innerHTML =
+        '<button id="sf-int-close" type="button" aria-label="Close" disabled>✕</button>' +
+        '<div class="sf-ad-ph-icon">🚫</div>' +
+        '<div class="sf-ad-ph-title">Tired of ads?</div>' +
+        '<div class="sf-ad-ph-sub">Remove ads forever — or go VIP for 2× earning. One tap, pay with crypto.</div>' +
+        '<button type="button" id="sf-prop-noads" class="sf-pay-main">🚫 Remove Ads — $6.99</button>' +
+        (vipOn ? '' : '<button type="button" id="sf-prop-vip" class="sf-pay-main" style="background:#fbbf24">👑 VIP 2× — $4.99 / 30 days</button>') +
+        '<button type="button" id="sf-prop-skip" class="sf-pay-link">Not now — keep playing</button>';
+      var closeBtn = document.getElementById("sf-int-close");
+      if (closeBtn) closeBtn.disabled = true;
+      ov.style.display = "flex";
+      var enableTimer = setTimeout(function(){ var b = document.getElementById("sf-int-close"); if (b) b.disabled = false; }, 1000);
+      var timeout = setTimeout(finish, INT_TIMEOUT_MS);
+      function finish(){
+        if (done) return; done = true;
+        clearTimeout(enableTimer); clearTimeout(timeout);
+        ov.style.display = "none";
+        card.innerHTML = origHtml;
+        resolve();
+      }
+      var noadsBtn = document.getElementById("sf-prop-noads");
+      if (noadsBtn) noadsBtn.addEventListener("click", function(){
+        finish();
+        if (window.SatsFamilyPay) SatsFamilyPay.open({
+          game: game, pack: "noads", packName: "Remove Ads", priceLabel: "$6.99",
+          fallbackUrl: null,
+          onVerified: function(){
+            checkEntitlements(function(ent, res){
+              if (res && res.granted && res.granted.length) toast("✅ Ads removed — enjoy the game!");
+              render();
+            });
+          }
+        });
+      });
+      var vipBtn = document.getElementById("sf-prop-vip");
+      if (vipBtn) vipBtn.addEventListener("click", function(){
+        finish();
+        if (window.SatsFamilyPay) SatsFamilyPay.open({
+          game: game, pack: "vip", packName: "VIP (30 days)", priceLabel: "$4.99",
+          fallbackUrl: null,
+          onVerified: function(){
+            checkEntitlements(function(ent, res){
+              if (res && res.granted && res.granted.length) toast("✅ VIP active — 2× earning!");
+              render();
+            });
+          }
+        });
+      });
+      var skipBtn = document.getElementById("sf-prop-skip");
+      if (skipBtn) skipBtn.addEventListener("click", finish);
+      if (closeBtn) closeBtn.addEventListener("click", finish);
+    });
+  }
   window.SatsFamilyShowInterstitial = function(){
     try {
       if (intShowing) return Promise.resolve();   // one break at a time
@@ -944,7 +1082,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       var now = Date.now();
       if (now - lastInterstitialAt < INT_MIN_GAP_MS) return Promise.resolve(); // capped — skip silently
       var prov = intProvider();
-      if (adsLive() && !prov) return Promise.resolve(); // live but unwired — never block
+      if (adsLive() && !prov) {
+        // Live: no on-demand ad exists, so the break shows the upgrade
+        // proposal instead (max once per 3 min) — never a silent dead moment.
+        if (now - lastProposalAt < PROP_MIN_GAP_MS) return Promise.resolve();
+        intShowing = true;
+        lastInterstitialAt = now;
+        lastProposalAt = now;
+        return showUpgradeProposal().catch(function(){}).then(function(){ intShowing = false; });
+      }
       intShowing = true;
       lastInterstitialAt = now;
       var p;
@@ -962,7 +1108,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     }
   };
   // Pending rewarded-claim from the Monetag navigation gate (see showRewarded):
-  // after the home page loads (vignette plays), grant the daily claim once.
+  // after the home page loads, grant the daily claim ONLY if a vignette
+  // actually played on this load (max ~12s wait). If Monetag served nothing
+  // (frequency-capped), the claim stays claimable for a later try — never
+  // credit without an ad (owner feedback 2026-12-06).
   (function grantPendingReward(){
     var raw = null;
     try { raw = localStorage.getItem(PENDING_REWARD_KEY); } catch(e){}
@@ -973,7 +1122,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (!flag) return;
     if (typeof claimDay !== "function" || flag.day !== claimDay()) return; // stale (another day)
     if (!dailyClaimable()) return;
-    grantDailyClaim(); // toasts + confetti itself
+    waitForVignette(12000).then(function(seen){
+      if (!seen) {
+        setTimeout(function(){ toast("📺 No ad played this time — your daily reward is still waiting. Try again in a bit!"); }, 600);
+        return;
+      }
+      if (!dailyClaimable()) return;
+      grantDailyClaim(); // toasts + confetti itself
+    });
   })();
   // Announce (don't auto-pay) a claimable daily reward.
   (function announceDaily(){
@@ -1004,8 +1160,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       vipUntil: (typeof p.vipUntil === "number" ? p.vipUntil : 0),
       vipAppliedUntil: (typeof p.vipAppliedUntil === "number" ? p.vipAppliedUntil : 0),
       vipDailyLast: p.vipDailyLast || "",
-      // Future "Remove Ads" entitlement (not purchasable yet): when a verified
-      // purchase sets this, interstitial breaks are skipped for that game.
+      // Remove Ads entitlement (live 2026-12-06, $6.99): when a verified
+      // purchase sets this, interstitial breaks are skipped for that game,
+      // and the vignette loader skips the site-wide ad if ANY game has it.
       noads: !!p.noads
     };
   }
@@ -1038,6 +1195,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         setPrem(g, { vipAppliedUntil: sv });
         if (sv > Date.now()) granted.push(g + ":vip");
       }
+      if (!!e.noads !== st.noads) {
+        setPrem(g, { noads: !!e.noads }); changed = true;
+        if (e.noads) granted.push(g + ":noads");
+      }
     });
     var er = ent.rush;
     if (er) {
@@ -1045,6 +1206,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (!!er.starter !== sr.starter) patch.starter = !!er.starter;
       var svr = (typeof er.vipUntil === "number" ? er.vipUntil : 0);
       if (svr !== sr.vipUntil) patch.vipUntil = svr;
+      if (!!er.noads !== sr.noads) patch.noads = !!er.noads;
       if (Object.keys(patch).length) { setPrem("rush", patch); changed = true; }
     }
     if (changed) {
