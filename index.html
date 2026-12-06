@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sats Family — Play. Earn sats.</title>
-<meta name="description" content="Four free games, one sats wallet. Play Sats Rush, Merge Mania, Block Rush and Sats Crush — earn real Bitcoin sats in every game.">
+<meta name="description" content="Six free games, one sats wallet. Play Sats Rush, Merge Mania, Block Rush, Sats Crush, Boss Is Coming and Kitchen Chaos — earn real Bitcoin sats in every game.">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#0b1220;color:#f9fafb;font-family:system-ui,-apple-system,sans-serif;min-height:100vh}
@@ -31,7 +31,7 @@
 <div class="wrap">
   <div class="logo">SATS <span>FAMILY</span></div>
   <div class="tag">Play free. Earn sats. One wallet.</div>
-  <div class="sub">Four addictive games — every sat you earn lands in the same wallet (bottom left ⚡).</div>
+  <div class="sub">Six addictive games — every sat you earn lands in the same wallet (bottom left ⚡).</div>
 
   <div class="card">
     <div class="hook">Idle mining · flagship</div>
@@ -61,7 +61,21 @@
     <a class="play" href="sats-crush.html">▶ Play free</a> <a class="play" style="background:#1f2937;color:#f9fafb" href="sats-crush.apk" download>⬇ Download Android app</a>
   </div>
 
-  <div class="card"><div class="hook">All-in-one</div><h2>⚡ Sats Family App</h2><p>All four games in one Android app, one shared wallet.</p><a class="play" href="sats-family.apk" download>⬇ Download Sats Family APK</a></div>
+  <div class="card">
+    <div class="hook">Office survival · <span style="background:#dc2626;color:#fff;border-radius:6px;padding:1px 7px">NEW</span></div>
+    <h2>👔 Boss Is Coming!</h2>
+    <p>Slack off for points — phone, donuts, naps, paper planes — then dive back to work when the boss walks in. Get caught 3 times and you're fired. New boss moods, snitchy Kevin, random office chaos every day. Up to 1 sat per 100 points.</p>
+    <a class="play" href="boss-is-coming.html">▶ Play free</a> <a class="play" style="background:#1f2937;color:#f9fafb" href="boss-is-coming.apk" download>⬇ Download Android app</a>
+  </div>
+
+  <div class="card">
+    <div class="hook">Cooking chaos · <span style="background:#dc2626;color:#fff;border-radius:6px;padding:1px 7px">NEW</span></div>
+    <h2>🍳 Kitchen Chaos</h2>
+    <p>Cook orders, beat the clock — serve before patience runs out. Burnt food, VIP tippers, the health inspector and a screaming chef. Up to 1 sat per 100 points.</p>
+    <a class="play" href="kitchen-chaos.html">▶ Play free</a> <a class="play" style="background:#1f2937;color:#f9fafb" href="kitchen-chaos.apk" download>⬇ Download Android app</a>
+  </div>
+
+  <div class="card"><div class="hook">All-in-one</div><h2>⚡ Sats Family App</h2><p>All six games in one Android app, one shared wallet.</p><a class="play" href="sats-family.apk" download>⬇ Download Sats Family APK</a></div>
 
   <div class="card">
     <div class="hook">For developers · Coming soon</div>
@@ -73,7 +87,7 @@
   <div class="how">
     <h3>How earning works</h3>
     <ul>
-      <li><b>One wallet:</b> sats from all four games add up in the same balance — tap the ⚡ badge in any game to see it.</li>
+      <li><b>One wallet:</b> sats from all six games add up in the same balance — tap the ⚡ badge in any game to see it.</li>
       <li><b>Daily bonus:</b> +10 sats the first time you play each day, with a streak counter.</li>
       <li><b>Honest payouts:</b> withdrawals open once game revenue (ads + VIP) covers them — we never pay out more than the games earn, and sats are never sold, only earned.</li>
       <li><b>No install needed:</b> everything runs in your browser, even on cheap phones.</li>
@@ -95,7 +109,7 @@
 <footer class="sf-social">
   <span class="sf-follow">Follow us</span>
   <a href="https://x.com/masterweb3_" target="_blank" rel="noopener">X</a>·
-  <a href="https://www.youtube.com/@ViceCityMomentsHQ-n5u" target="_blank" rel="noopener">YouTube</a>·
+  <a href="https://www.youtube.com/@ViceCityMayhemFails" target="_blank" rel="noopener">YouTube</a>·
   <a href="https://www.tiktok.com/@vicecitymayhemfails" target="_blank" rel="noopener">TikTok</a>·
   <a href="https://www.instagram.com/vicecitymayhemfails" target="_blank" rel="noopener">Instagram</a>·
   <a href="https://www.facebook.com/profile.php?id=61596861868190" target="_blank" rel="noopener">Facebook</a>·
@@ -114,7 +128,7 @@
 </div>
 <!-- /AADS BANNER -->
 
-<!-- SATS FAMILY WALLET v2 — shared sats wallet across Sats Rush, Merge Mania, Block Rush, Sats Crush -->
+<!-- SATS FAMILY WALLET v2 — shared sats wallet across Sats Rush, Merge Mania, Block Rush, Sats Crush, Boss Is Coming, Kitchen Chaos -->
 <!-- Ads LIVE (2026-12-06): Monetag Vignette Banner zone 12432511. Daily-claim gate is a
      navigation gate (Monetag has no rewarded format for plain websites) — see ADS CONFIG. -->
 <style>
@@ -203,6 +217,8 @@
   <div class="row"><span>Merge Mania bonus</span><b id="sf-merge">0</b></div>
   <div class="row"><span>Block Rush bonus</span><b id="sf-block">0</b></div>
   <div class="row"><span>Sats Crush bonus</span><b id="sf-crush">0</b></div>
+  <div class="row"><span>Kitchen Chaos bonus</span><b id="sf-kitchen">0</b></div>
+  <div class="row"><span>Boss Is Coming bonus</span><b id="sf-boss">0</b></div>
   <div class="row"><span>Daily bonuses</span><b id="sf-daily">0</b></div>
   <div class="row total"><span>Total sats</span><span id="sf-total">0</span></div>
   <div class="row"><span>Day streak</span><b id="sf-streak">0</b></div>
@@ -217,14 +233,16 @@
   <a class="alt" href="merge-mania.html">▶ Play Merge Mania</a>
   <a class="alt" href="block-rush.html">▶ Play Block Rush</a>
   <a class="alt" href="sats-crush.html">▶ Play Sats Crush</a>
+  <a class="alt" href="kitchen-chaos.html">▶ Play Kitchen Chaos</a>
+  <a class="alt" href="boss-is-coming.html">▶ Play Boss Is Coming</a>
   <a class="alt" href="index.html">🏠 All games</a>
-  <form name="withdrawal" method="POST" data-netlify="true" action="/index.html?withdrawal=sent" id="sf-wd-form" style="margin-top:10px">
-    <input type="hidden" name="form-name" value="withdrawal">
+  <form name="withdrawal" method="POST" action="/api/withdrawal" id="sf-wd-form" style="margin-top:10px">
     <input type="hidden" name="sats_balance" id="sf-wd-bal" value="0">
+    <input type="hidden" name="player_id" id="sf-wd-pid" value="">
     <input type="text" name="lightning_address" required placeholder="Lightning address (you@wallet.com)" style="width:100%;padding:9px;border-radius:10px;border:1px solid #4b5563;background:#1f2937;color:#f9fafb;margin-bottom:8px">
     <button type="submit" style="width:100%;padding:9px;border-radius:10px;border:0;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer">Request withdrawal</button>
   </form>
-  <p class="note">Withdrawals: minimum 1,000 sats, reviewed manually and paid from game revenue as it comes in (website only). Sats are never sold, only earned.</p>
+  <p class="note">Minimum withdrawal: 1,000 sats. Manual processing: 1 to 48 hours.</p>
 </div>
 <div id="sf-toast"></div>
 <div id="sf-pay-overlay">
@@ -375,7 +393,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     merge: function(o){ var tier = (o && o.tier) || 1, combo = (o && o.combo) || 0; var base = 380 + tier * 55 + Math.min(combo, 8) * 30; tone(base, 0.12, "sine", 0.14); tone(base * 1.5, 0.16, "sine", 0.12, 0.05); if (tier >= 6) tone(base * 2, 0.22, "triangle", 0.1, 0.1); },
     combo: function(o){ var n = Math.min((o && o.n) || 2, 10); var base = 600 + n * 60; tone(base, 0.1, "square", 0.08); tone(base * 1.25, 0.12, "square", 0.08, 0.07); tone(base * 1.5, 0.16, "square", 0.07, 0.14); },
     streak: function(o){ var n = Math.min((o && o.n) || 1, 10); var base = 620 + n * 55; tone(base, 0.1, "triangle", 0.13); tone(base * 1.33, 0.14, "triangle", 0.12, 0.07); if (n >= 3) tone(base * 1.78, 0.18, "triangle", 0.11, 0.14); },
-    gameover: function(){ arp([392, 330, 262], 0.16, "triangle", 0.12, 0.3); }
+    gameover: function(){ arp([392, 330, 262], 0.16, "triangle", 0.12, 0.3); },
+    step: function(o){ var n = (o && o.n) || 0; var f = 130 + (n % 3) * 25; noise(0.09, 0.16, 300, 0, "lowpass"); tone(f, 0.08, "sine", 0.12); },
+    yell: function(){ tone(220, 0.28, "sawtooth", 0.14, 0, 90); noise(0.25, 0.1, 900, 0, "bandpass"); tone(330, 0.2, "square", 0.08, 0.05, 180); },
+    phew: function(){ noise(0.5, 0.12, 900, 0, "bandpass", 300); tone(660, 0.18, "sine", 0.07, 0.1, 880); },
+    munch: function(){ noise(0.07, 0.18, 900); tone(180, 0.06, "triangle", 0.1, 0.05); noise(0.06, 0.14, 700, 0.12); },
+    siren: function(){ tone(700, 0.16, "square", 0.07, 0, 950); tone(950, 0.16, "square", 0.07, 0.16, 700); },
+    caught: function(){ arp([311, 233, 175], 0.14, "sawtooth", 0.12, 0.26); noise(0.3, 0.14, 400, 0, "lowpass", 90); }
   };
 
   function play(name, opts){
@@ -563,7 +587,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function anyNoAdsOwned(){
     try {
       var p = loadPremium();
-      return ["rush", "merge", "block", "crush"].some(function(g){ return !!(p[g] && p[g].noads); });
+      return ["rush", "merge", "block", "crush", "boss", "kitchen"].some(function(g){ return !!(p[g] && p[g].noads); });
     } catch(e){ return false; }
   }
   (function loadVignette(){
@@ -623,8 +647,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     });
   }
   var KEY = "satsFamilyWallet_v1";
-  var PTS_PER_SAT = { merge: 100, block: 100, crush: 100 };  // base score points per sat (generous early; taper below slows later earning)
-  var EARN_CAPS = { merge: 20, block: 20, crush: 20, rush: 30 };  // max free sats per day per game
+  var PTS_PER_SAT = { merge: 100, block: 100, crush: 100, boss: 100, kitchen: 100 };  // base score points per sat (generous early; taper below slows later earning)
+  var EARN_CAPS = { merge: 20, block: 20, crush: 20, boss: 20, kitchen: 20, rush: 30 };  // max free sats per day per game
   var VIP_CAP_MULT = 1.5;  // VIP daily cap = base cap x 1.5 (VIP also earns 2x rate)
   var CAP_KEY = "satsFamilyEarnCap_v1";
   // Earn taper (owner design 2026-12-05): full rate while the wallet is small,
@@ -635,12 +659,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (totalBal < 800) return 0.35;
     return 0.2;
   }
-  function totalBalance(w){ return rushWallet() + (w.merge || 0) + (w.block || 0) + (w.crush || 0) + (w.daily || 0); }
+  function totalBalance(w){ return rushWallet() + (w.merge || 0) + (w.block || 0) + (w.crush || 0) + (w.boss || 0) + (w.kitchen || 0) + (w.daily || 0); }
   var DAILY_BONUS = 10;       // sats for first play each day
   var path = location.pathname;
-  var game = path.indexOf("merge") >= 0 ? "merge" : path.indexOf("block") >= 0 ? "block" : path.indexOf("crush") >= 0 ? "crush" : path.indexOf("game") >= 0 ? "rush" : "hub";
+  var game = path.indexOf("kitchen") >= 0 ? "kitchen" : path.indexOf("boss") >= 0 ? "boss" : path.indexOf("merge") >= 0 ? "merge" : path.indexOf("block") >= 0 ? "block" : path.indexOf("crush") >= 0 ? "crush" : path.indexOf("game") >= 0 ? "rush" : "hub";
   // Netlify Functions live on the website; APKs (file://) must call the site origin.
-  var API_BASE = (location.protocol === "file:" || location.protocol === "content:") ? "https://satsrush.netlify.app" : "";
+  var API_BASE = (location.protocol === "file:" || location.protocol === "content:") ? "https://sats-rush.pages.dev" : "";
 
   // Player ID (stable per device) — ties NOWPayments invoices to this player.
   var PID_KEY = "satsFamilyPlayerId_v1";
@@ -660,7 +684,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
   function load(){
     try { var w = JSON.parse(localStorage.getItem(KEY) || "null"); if (w) return w; } catch(e){}
-    return { merge:0, block:0, crush:0, daily:0, carry:0, lastDay:"", streak:0 };
+    return { merge:0, block:0, crush:0, boss:0, kitchen:0, daily:0, carry:0, lastDay:"", streak:0 };
   }
   function save(w){ try { localStorage.setItem(KEY, JSON.stringify(w)); } catch(e){} }
   // Daily earn caps (rebalance 2026-12-05): free sats per game per UTC day.
@@ -668,7 +692,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function loadCaps(){
     var today = new Date().toISOString().slice(0, 10);
     try { var c = JSON.parse(localStorage.getItem(CAP_KEY) || "null"); if (c && c.date === today) return c; } catch(e){}
-    return { date: today, merge: 0, block: 0, crush: 0, rush: 0 };
+    return { date: today, merge: 0, block: 0, crush: 0, boss: 0, kitchen: 0, rush: 0 };
   }
   function saveCaps(c){ try { localStorage.setItem(CAP_KEY, JSON.stringify(c)); } catch(e){} }
   function capFor(g){ var base = EARN_CAPS[g] || 0; return vipActive(g) ? Math.floor(base * VIP_CAP_MULT) : base; }
@@ -698,7 +722,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var sfLastTotal = null;
   function render(){
     var w = load(), r = rushWallet();
-    var total = r + w.merge + w.block + (w.crush || 0) + w.daily;
+    var total = r + w.merge + w.block + (w.crush || 0) + (w.boss || 0) + (w.kitchen || 0) + w.daily;
     var balEl = document.getElementById("sf-bal");
     if (sfLastTotal !== null && total > sfLastTotal && window.SatsFamilyFX) {
       SatsFamilyFX.countUp(balEl, sfLastTotal, total, 450);
@@ -713,17 +737,20 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     document.getElementById("sf-merge").textContent = fmt(w.merge);
     document.getElementById("sf-block").textContent = fmt(w.block);
     document.getElementById("sf-crush").textContent = fmt(w.crush || 0);
+    document.getElementById("sf-boss").textContent = fmt(w.boss || 0);
+    document.getElementById("sf-kitchen").textContent = fmt(w.kitchen || 0);
     document.getElementById("sf-daily").textContent = fmt(w.daily);
     document.getElementById("sf-total").textContent = fmt(total);
     document.getElementById("sf-streak").textContent = w.streak + (w.streak === 1 ? " day" : " days");
     var capRow = document.getElementById("sf-cap-row");
     if (capRow) {
       var capped = (game === "hub")
-        ? (capRemaining("merge") === 0 || capRemaining("block") === 0 || capRemaining("crush") === 0 || capRemaining("rush") === 0)
+        ? (capRemaining("merge") === 0 || capRemaining("block") === 0 || capRemaining("crush") === 0 || capRemaining("boss") === 0 || capRemaining("kitchen") === 0 || capRemaining("rush") === 0)
         : capRemaining(game) === 0;
       capRow.style.display = capped ? "flex" : "none";
     }
     var wd = document.getElementById("sf-wd-bal"); if (wd) wd.value = total;
+    var wdp = document.getElementById("sf-wd-pid"); if (wdp) wdp.value = playerId();
   }
 
   // Daily reward calendar (retention): 7-day escalating rewards, claimable
@@ -1179,7 +1206,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function applyEntitlements(ent){
     if (!ent) return { changed: false, granted: [] };
     var changed = false, granted = [];
-    ["merge", "block", "crush"].forEach(function(g){
+    ["merge", "block", "crush", "boss", "kitchen"].forEach(function(g){
       var e = ent[g]; if (!e) return;
       var st = premState(g);
       if (e.starter && !st.starterApplied) {
@@ -1217,7 +1244,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   function fetchEntitlements(cb){
-    var url = API_BASE + "/.netlify/functions/entitlements?playerId=" + encodeURIComponent(playerId());
+    var url = API_BASE + "/api/entitlements?playerId=" + encodeURIComponent(playerId());
     fetch(url).then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){ cb(d && d.entitlements ? d.entitlements : null); })
       .catch(function(){ cb(null); });
@@ -1310,7 +1337,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var btn = payEl("sf-pay-create");
     if (btn) { btn.disabled = true; btn.textContent = "Creating payment…"; }
     payError("");
-    fetch(API_BASE + "/.netlify/functions/create-payment", {
+    fetch(API_BASE + "/api/create-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ playerId: playerId(), game: o.game, pack: o.pack, payCurrency: payState.currency })
@@ -1383,7 +1410,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function pollOnce(){
     if (!payState || !payState.payment || payState.done) return;
     var pid = payState.payment.payment_id;
-    fetch(API_BASE + "/.netlify/functions/payment-status?paymentId=" + encodeURIComponent(pid))
+    fetch(API_BASE + "/api/payment-status?paymentId=" + encodeURIComponent(pid))
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         if (!payState || !payState.payment || String(payState.payment.payment_id) !== String(pid)) return;
@@ -1430,7 +1457,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (btn) { btn.disabled = false; btn.textContent = "Pay on NOWPayments page instead →"; }
       payError("Payments are temporarily unavailable — try again soon");
     }
-    fetch(API_BASE + "/.netlify/functions/create-invoice", {
+    fetch(API_BASE + "/api/create-invoice", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ playerId: playerId(), game: o.game, pack: o.pack })
@@ -1471,7 +1498,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   // Order: base points -> VIP 2x (that game only) -> balance taper -> daily cap.
   // Points past the cap do not bank into tomorrow.
   window.SatsFamilyEarn = function(pts, g){
-    if (!pts || pts <= 0 || (g !== "merge" && g !== "block" && g !== "crush")) return;
+    if (!pts || pts <= 0 || (g !== "merge" && g !== "block" && g !== "crush" && g !== "boss" && g !== "kitchen")) return;
     var w = load();
     var eff = pts * (vipActive(g) ? 2 : 1) * taperMult(totalBalance(w));
     var total = eff + w.carry;
@@ -1517,10 +1544,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
   var wdForm = document.getElementById("sf-wd-form");
   if (wdForm) wdForm.addEventListener("submit", function(ev){
-    var w = load(), total = rushWallet() + w.merge + w.block + (w.crush || 0) + w.daily;
+    var w = load(), total = rushWallet() + w.merge + w.block + (w.crush || 0) + (w.boss || 0) + (w.kitchen || 0) + w.daily;
     if (total < 1000) { ev.preventDefault(); toast("Minimum withdrawal is 1,000 sats — keep playing!"); }
   });
   if (location.search.indexOf("withdrawal=sent") >= 0) setTimeout(function(){ toast("✅ Withdrawal request sent — we review and pay manually"); }, 600);
+  if (location.search.indexOf("withdrawal=error") >= 0) setTimeout(function(){ toast("⚠️ Withdrawal request couldn't be sent — check your Lightning address and balance"); }, 600);
   setInterval(render, 3000);
   render();
 })();
